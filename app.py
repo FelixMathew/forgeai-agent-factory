@@ -1,13 +1,11 @@
-"""ForgeAI Streamlit Web UI — Factory, Chat Runner, Quality Inspector, and Regression Lab."""
+"""ForgeAI Streamlit Web UI — Enterprise Autonomous Agent Factory & QA Harness."""
 
 from __future__ import annotations
 
 import json
 import os
-import shutil
 import time
 from pathlib import Path
-from typing import Any
 
 import pandas as pd
 import streamlit as st
@@ -19,7 +17,7 @@ from forgeai.pipeline.baseline import compare_factory_vs_human
 from forgeai.pipeline.eval_generator import generate_eval_set
 from forgeai.pipeline.generator import generate_agent_definition
 from forgeai.pipeline.intake import run_intake
-from forgeai.pipeline.optimizer import run_critic_optimizer
+from forgeai.pipeline.optimizer import compute_scorecard, run_critic_optimizer
 from forgeai.pipeline.orchestrator import run_prompt_tournament
 from forgeai.pipeline.regression import render_regression_md, run_regression_check
 from forgeai.pipeline.reporter import render_requirements_md, save_run_artifacts
@@ -27,18 +25,33 @@ from forgeai.runtime.agent_runner import AgentRunner
 from forgeai.schemas.models import (
     AgentDefinition,
     BudgetState,
-    EvalCase,
-    IterationScorecard,
+    ClarifyingQA,
     JudgeVerdict,
-    OptimizationChange,
     RequirementsDoc,
+)
+from forgeai.tools.registry import TOOL_REGISTRY
+from forgeai.ui import (
+    ICONS,
+    inject_enterprise_css,
+    render_card_header,
+    render_inline_hint,
+    render_section_label,
+    render_sidebar_brand,
+    render_sidebar_section_label,
+    render_status_pill,
+    render_tool_registry_panel,
 )
 
 st.set_page_config(
-    page_title="ForgeAI — The Agent That Builds Agents",
-    page_icon="⚒️",
+    page_title="ForgeAI — Autonomous Agent Factory",
+    page_icon="F",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
+
+inject_enterprise_css()
+
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # Matches [server] maxUploadSize = 25
 
 
 def _get_secret(key: str, default: str) -> str:
@@ -66,48 +79,161 @@ def _discover_artifact_dirs() -> list[Path]:
     return found
 
 
-def _build_llm_from_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig]:
+def _run_llm_health_check(cfg: LLMConfig) -> dict:
+    ok, msg = LLMClient(cfg).health_check()
+    res = {"ok": ok, "message": msg, "provider": cfg.provider, "model": cfg.model}
+    st.session_state["llm_health"] = res
+    return res
+
+
+def _build_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig, str]:
+    if "nav_section" not in st.session_state:
+        st.session_state["nav_section"] = "Agent Factory"
+
     with st.sidebar:
-        st.title("⚒️ ForgeAI Control")
-        st.caption("Autonomous Agent Factory & QA Harness")
+        render_sidebar_brand()
+        st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
+
+        with st.container(key="forge_nav_wrap"):
+            nav_items = [
+                ("Agent Factory", ":material/layers:"),
+                ("Runs & History", ":material/history:"),
+                ("Reports", ":material/bar_chart:"),
+                ("Tools Registry", ":material/widgets:"),
+            ]
+            for idx, (item, mat_icon) in enumerate(nav_items):
+                is_active = st.session_state["nav_section"] == item
+                wrap_key = "forge_nav_active" if is_active else f"forge_nav_idle_{idx}"
+                with st.container(key=wrap_key):
+                    if st.button(
+                        item,
+                        icon=mat_icon,
+                        key=f"nav_btn_{item}",
+                        type="primary" if is_active else "secondary",
+                        width="stretch",
+                    ):
+                        st.session_state["nav_section"] = item
+                        st.rerun()
+
+        st.divider()
+        render_sidebar_section_label("Configuration")
 
         default_provider = _get_secret("FORGEAI_PROVIDER", "ollama")
         provider = st.selectbox(
             "LLM Provider",
             options=["ollama", "openai_compatible"],
             index=0 if default_provider == "ollama" else 1,
+            key="cfg_provider",
             help="Use local Ollama for offline/unattended open models, or OpenAI-compatible (Groq / OpenRouter / HF Inference) for cloud hosting.",
         )
+
         if provider == "ollama":
-            base_url = st.text_input("Ollama Base URL", value=_get_secret("FORGEAI_BASE_URL", "http://localhost:11434"))
-            model = st.text_input("Agent / Generator Model", value=_get_secret("FORGEAI_MODEL", "qwen2.5:3b"))
-            judge_model = st.text_input("Judge Model (Isolation)", value=_get_secret("FORGEAI_JUDGE_MODEL", model))
+            base_url = st.text_input(
+                "Ollama Base URL",
+                value=_get_secret("FORGEAI_BASE_URL", "http://localhost:11434"),
+                key="cfg_ollama_url",
+            )
+            model = st.text_input(
+                "Agent / Generator Model",
+                value=_get_secret("FORGEAI_MODEL", "qwen2.5:3b"),
+                key="cfg_ollama_model",
+            )
+            judge_model = st.text_input(
+                "Judge Model (Isolation)",
+                value=_get_secret("FORGEAI_JUDGE_MODEL", model),
+                key="cfg_ollama_judge",
+            )
             api_key = "ollama"
         else:
             base_url = st.text_input(
                 "API Base URL",
                 value=_get_secret("FORGEAI_BASE_URL", "https://api.groq.com/openai/v1"),
+                key="cfg_compat_url",
             )
-            model = st.text_input("Model ID", value=_get_secret("FORGEAI_MODEL", "llama-3.1-8b-instant"))
-            judge_model = st.text_input("Judge Model ID", value=_get_secret("FORGEAI_JUDGE_MODEL", model))
-            api_key = st.text_input("API Key", value=_get_secret("FORGEAI_API_KEY", ""), type="password")
+            model = st.text_input(
+                "Model ID",
+                value=_get_secret("FORGEAI_MODEL", "llama-3.1-8b-instant"),
+                key="cfg_compat_model",
+            )
+            judge_model = st.text_input(
+                "Judge Model ID",
+                value=_get_secret("FORGEAI_JUDGE_MODEL", model),
+                key="cfg_compat_judge",
+            )
+            api_key = st.text_input(
+                "API Key",
+                value=_get_secret("FORGEAI_API_KEY", ""),
+                type="password",
+                key="cfg_compat_key",
+            )
 
-        if st.button("Check LLM Connection", use_container_width=True):
-            cfg = LLMConfig(provider=provider, base_url=base_url, model=model, judge_model=judge_model, api_key=api_key or "none")
-            ok, msg = LLMClient(cfg).health_check()
-            if ok:
-                st.success(msg)
+        with st.container(key="forge_conn_wrap"):
+            check_clicked = st.button(
+                "Check LLM Connection",
+                icon=":material/link:",
+                key="btn_check_llm",
+                width="stretch",
+            )
+
+        if check_clicked:
+            cfg_check = LLMConfig(
+                provider=provider,
+                base_url=base_url,
+                model=model,
+                judge_model=judge_model or model,
+                api_key=api_key or "none",
+            )
+            with st.spinner("Checking LLM endpoint..."):
+                res = _run_llm_health_check(cfg_check)
+            if res["ok"]:
+                st.success(res["message"])
             else:
-                st.error(msg)
+                st.error(res["message"])
 
         st.divider()
-        st.subheader("Budget & Factory Settings")
-        max_tokens = st.number_input("Max Token Budget", min_value=20000, max_value=500000, value=180000, step=10000)
-        max_seconds = st.number_input("Max Time Budget (sec)", min_value=60, max_value=3600, value=900, step=60)
-        max_iters = st.slider("Max Critic-Optimizer Iterations", 1, 3, 3)
-        num_evals = st.slider("Auto-Generated Eval Cases", 20, 32, 22)
-        tournament_on = st.checkbox("Enable Prompt Tournament (3 Candidates)", value=True)
-        use_llm_judge = st.checkbox("Enable Hardened LLM-as-Judge", value=True)
+        render_sidebar_section_label("Budget & Factory Settings")
+
+        max_tokens = st.number_input(
+            "Max Token Budget",
+            min_value=20000,
+            max_value=500000,
+            value=180000,
+            step=10000,
+            key="cfg_max_tokens",
+        )
+        max_seconds = st.number_input(
+            "Max Time Budget (sec)",
+            min_value=60,
+            max_value=3600,
+            value=900,
+            step=60,
+            key="cfg_max_seconds",
+        )
+        max_iters = st.slider(
+            "Max Critic-Optimizer Iterations",
+            min_value=1,
+            max_value=3,
+            value=3,
+            key="cfg_max_iters",
+        )
+        with st.expander("Eval & Judge Options", expanded=False):
+            num_evals = st.slider(
+                "Auto-Generated Eval Cases",
+                min_value=20,
+                max_value=32,
+                value=22,
+                key="cfg_num_evals",
+            )
+            tournament_on = st.checkbox(
+                "Enable Prompt Tournament (3 Candidates)",
+                value=True,
+                key="cfg_tournament",
+            )
+            use_llm_judge = st.checkbox(
+                "Enable Hardened LLM-as-Judge",
+                value=True,
+                key="cfg_llm_judge",
+            )
 
     llm_cfg = LLMConfig(
         provider=provider,
@@ -124,86 +250,232 @@ def _build_llm_from_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig]:
         tournament_enabled=bool(tournament_on),
     )
     st.session_state["use_llm_judge"] = use_llm_judge
-    return llm_cfg, budget_cfg
+    return llm_cfg, budget_cfg, str(st.session_state["nav_section"])
 
 
-llm_cfg, budget_cfg = _build_llm_from_sidebar()
-use_llm_judge = bool(st.session_state.get("use_llm_judge", True))
+def _render_top_bar(llm_cfg: LLMConfig) -> None:
+    health_state = st.session_state.get("llm_health")
+    if health_state and (
+        health_state.get("provider") != llm_cfg.provider or health_state.get("model") != llm_cfg.model
+    ):
+        health_state = None
 
-st.title("ForgeAI — Autonomous Agent Factory")
-st.markdown(
-    "Takes a **one-paragraph brief + document folder**, interviews & checks **groundability**, "
-    "synthesizes a **declarative RAG+Tool agent**, auto-generates **>=20 verified evals**, "
-    "runs a **Critic–Optimizer loop**, and ships an **honest quality report**."
-)
+    if health_state is None:
+        status_key = "forge_status_unchecked"
+        status_label = f"{llm_cfg.provider} · {llm_cfg.model}"
+        status_text = "Not checked yet — click Verify Connection Now."
+    elif health_state.get("ok"):
+        status_key = "forge_status_ok"
+        status_label = f"{llm_cfg.provider} · {llm_cfg.model}"
+        status_text = f"Connected: {health_state['message']}"
+    else:
+        status_key = "forge_status_err"
+        status_label = f"{llm_cfg.provider} · {llm_cfg.model}"
+        status_text = f"Offline: {health_state['message']}"
 
-tab_factory, tab_chat, tab_report, tab_lab = st.tabs(
-    ["🏭 Factory Builder", "💬 Generic Chat Runner", "📊 Scorecard & Honest Report", "🧪 Regression & Baseline Lab"]
-)
+    with st.container(key="forge_topbar"):
+        _, col_status, col_help, col_deploy = st.columns([4.6, 2.9, 1.15, 1.35], gap="small")
 
-# ---------------------------------------------------------------------------
-# TAB 1: FACTORY BUILDER
-# ---------------------------------------------------------------------------
-with tab_factory:
-    col1, col2 = st.columns([1.2, 1.0])
+        with col_status:
+            with st.container(key=status_key):
+                with st.popover(status_label, width="stretch"):
+                    st.markdown(f"**Status:** {status_text}")
+                    st.markdown(f"**Provider:** `{llm_cfg.provider}`")
+                    st.markdown(f"**Base URL:** `{llm_cfg.base_url}`")
+                    st.markdown(f"**Model:** `{llm_cfg.model}`")
+                    st.markdown(f"**Judge Model:** `{llm_cfg.judge_model}`")
+                    if health_state:
+                        if health_state.get("ok"):
+                            st.success(health_state["message"])
+                        else:
+                            st.error(health_state["message"])
+                    if st.button("Verify Connection Now", key="topbar_verify_btn", width="stretch"):
+                        with st.spinner("Testing connection..."):
+                            _run_llm_health_check(llm_cfg)
+                        st.rerun()
+
+        with col_help:
+            with st.popover("Help", icon=":material/help:", width="stretch"):
+                st.markdown("**ForgeAI Pipeline**")
+                st.markdown(
+                    "1. **Intake & Groundability Guard** (`<=5` questions, blocks unsupported briefs)\n"
+                    "2. **Agent Generator + Defect Guard** (attaches only required tools)\n"
+                    "3. **Eval Generator** (`>=20` source-verified test cases)\n"
+                    "4. **Hardened Judge + Critic-Optimizer** (max 3 targeted iterations + rollback)\n"
+                    "5. **Honest Report & Chat Runner**"
+                )
+                st.code('python -m forgeai build --docs <folder> --brief "..." --unattended', language="bash")
+
+        with col_deploy:
+            with st.container(key="forge_deploy_wrap"):
+                with st.popover("Deploy", icon=":material/rocket_launch:", width="stretch"):
+                    st.markdown("**Deploy ForgeAI / Built Agent**")
+                    st.caption("Run locally, in Docker, or on Streamlit Community Cloud.")
+                    st.code("streamlit run app.py --server.port 8501", language="bash")
+                    st.code("docker build -t forgeai . && docker run -p 8501:8501 forgeai", language="bash")
+                    active_dir = st.session_state.get("active_artifact_dir")
+                    if active_dir and (Path(active_dir) / "agent_definition.json").exists():
+                        def_bytes = (Path(active_dir) / "agent_definition.json").read_bytes()
+                        st.download_button(
+                            "Export Active agent_definition.json",
+                            data=def_bytes,
+                            file_name="agent_definition.json",
+                            mime="application/json",
+                            width="stretch",
+                        )
+
+    st.markdown('<div class="forge-topbar-divider"></div>', unsafe_allow_html=True)
+
+
+def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetConfig, use_llm_judge: bool) -> None:
+    if "default_run_name" not in st.session_state:
+        st.session_state["default_run_name"] = f"run_{int(time.time())}"
+
+    col1, col2 = st.columns([0.55, 0.45], gap="large")
+
+    # ---------------- Left Panel: Define Your Agent ----------------
     with col1:
-        source_mode = st.radio(
-            "Input Source",
-            ["Upload Documents + Enter Brief", "Load Existing Demo Folder"],
-            horizontal=True,
-        )
-        if source_mode == "Load Existing Demo Folder":
-            demo_choices = [p for p in sorted(DEFAULT_DEMOS_DIR.iterdir()) if p.is_dir() and (p / "docs").exists()] if DEFAULT_DEMOS_DIR.exists() else []
-            if demo_choices:
-                picked_demo = st.selectbox("Select Demo Folder", demo_choices, format_func=lambda p: p.name)
-                default_brief = (picked_demo / "brief.txt").read_text(encoding="utf-8").strip() if (picked_demo / "brief.txt").exists() else ""
-                brief_input = st.text_area("One-Paragraph Brief", value=default_brief, height=130)
-                docs_path_str = str(picked_demo / "docs")
-                run_name = st.text_input("Output Run Name", value=f"{picked_demo.name}_ui")
-            else:
-                st.warning("No demo folders found under demos/.")
-                brief_input = ""
-                docs_path_str = ""
-                run_name = "custom_run"
-        else:
-            brief_input = st.text_area(
-                "One-Paragraph Brief",
-                placeholder="Example: I need an assistant that answers HR policy questions for shore staff based on our leave, travel expense, and conduct policies.",
-                height=130,
+        with st.container(border=True):
+            render_card_header(
+                "doc",
+                "Define Your Agent",
+                "Provide the brief, source materials, and workspace details.",
             )
-            uploaded_files = st.file_uploader(
-                "Upload Source Documents (PDF, CSV, TXT, MD, JSON)",
-                type=["pdf", "csv", "txt", "md", "json"],
-                accept_multiple_files=True,
+            source_mode = st.radio(
+                "Input Source",
+                ["Upload Documents + Enter Brief", "Load Existing Demo Folder"],
+                horizontal=True,
+                key="factory_source_mode",
             )
-            run_name = st.text_input("Workspace Run Name", value=f"run_{int(time.time())}")
-            docs_path_str = ""
-            if uploaded_files:
-                upload_dir = DEFAULT_RUNS_DIR / run_name / "docs"
-                upload_dir.mkdir(parents=True, exist_ok=True)
-                for uf in uploaded_files:
-                    (upload_dir / uf.name).write_bytes(uf.getvalue())
-                docs_path_str = str(upload_dir)
-                st.success(f"Uploaded {len(uploaded_files)} file(s) to `{upload_dir}`.")
 
+            if source_mode == "Load Existing Demo Folder":
+                demo_choices = (
+                    [p for p in sorted(DEFAULT_DEMOS_DIR.iterdir()) if p.is_dir() and (p / "docs").exists()]
+                    if DEFAULT_DEMOS_DIR.exists()
+                    else []
+                )
+                if demo_choices:
+                    picked_demo = st.selectbox(
+                        "Select Demo Folder",
+                        demo_choices,
+                        format_func=lambda p: p.name,
+                        key="factory_demo_select",
+                    )
+                    default_brief = (
+                        (picked_demo / "brief.txt").read_text(encoding="utf-8").strip()
+                        if (picked_demo / "brief.txt").exists()
+                        else ""
+                    )
+                    brief_input = st.text_area(
+                        "One-Paragraph Brief",
+                        value=default_brief,
+                        height=130,
+                        key=f"brief_demo_{picked_demo.name}",
+                    )
+                    docs_path_str = str(picked_demo / "docs")
+                    run_name = st.text_input(
+                        "Output Run Name",
+                        value=f"{picked_demo.name}_ui",
+                        key=f"run_demo_{picked_demo.name}",
+                    )
+                else:
+                    st.warning("No demo folders found under demos/.")
+                    brief_input = ""
+                    docs_path_str = ""
+                    run_name = "custom_run"
+            else:
+                brief_input = st.text_area(
+                    "One-Paragraph Brief",
+                    placeholder="Example: I need an assistant that answers HR policy questions for shore staff based on our leave, travel expense, and conduct policies.",
+                    height=130,
+                    key="factory_brief_upload",
+                )
+                render_section_label("Upload Source Documents", "PDF, CSV, TXT, MD, JSON · Up to 25 MB per file")
+                uploaded_files = st.file_uploader(
+                    "Upload Source Documents",
+                    type=["pdf", "csv", "txt", "md", "json"],
+                    accept_multiple_files=True,
+                    label_visibility="collapsed",
+                    key="factory_file_uploader",
+                )
+                run_name = st.text_input(
+                    "Workspace Run Name",
+                    value=st.session_state["default_run_name"],
+                    key="factory_run_name",
+                )
+                docs_path_str = ""
+                if uploaded_files:
+                    oversized = [uf.name for uf in uploaded_files if len(uf.getvalue()) > MAX_UPLOAD_BYTES]
+                    if oversized:
+                        st.error(f"File(s) exceed the 25 MB limit: {', '.join(oversized)}")
+                    else:
+                        safe_run = run_name.strip() or st.session_state["default_run_name"]
+                        upload_dir = DEFAULT_RUNS_DIR / safe_run / "docs"
+                        upload_dir.mkdir(parents=True, exist_ok=True)
+                        for uf in uploaded_files:
+                            (upload_dir / uf.name).write_bytes(uf.getvalue())
+                        docs_path_str = str(upload_dir)
+                        st.success(f"Uploaded {len(uploaded_files)} file(s) to `{upload_dir}`.")
+
+    # ---------------- Right Panel: Execution Mode ----------------
     with col2:
-        st.subheader("Execution Mode")
-        mode_choice = st.radio(
-            "Pipeline Mode",
-            ["Unattended Autonomous Run", "Interactive (Intake Q&A + Human Checkpoint)"],
-        )
-        strict_guard = st.checkbox("Strict Groundability Guard (block even on partial gaps)", value=False)
-        st.info(
-            "**Tool Registry Available:** `csv_lookup`, `calculator`, `open_meteo` (keyless HTTP), `current_date`. "
-            "ForgeAI attaches **only** the tools the brief actually needs."
-        )
+        with st.container(border=True):
+            render_card_header(
+                "play",
+                "Execution Mode",
+                "Choose how the agent should run and be evaluated.",
+            )
+            with st.container(key="forge_mode_radio"):
+                mode_choice = st.radio(
+                    "Pipeline Mode",
+                    options=[
+                        "Unattended Autonomous Run",
+                        "Interactive (Intake Q&A + Human Checkpoint)",
+                    ],
+                    captions=[
+                        "Fully automatic agent build, optimization, and evaluation.",
+                        "Stepwise run with intake questions and human validation.",
+                    ],
+                    key="factory_pipeline_mode",
+                )
+
+            strict_guard = st.checkbox(
+                "Strict Groundability Guard",
+                value=False,
+                key="factory_strict_guard",
+            )
+            render_inline_hint("Block even on partial evidence gaps.")
+
+            render_tool_registry_panel(
+                ["csv_lookup", "calculator", "open_meteo (keyless HTTP)", "current_date"]
+            )
+
+    # ---------------- Primary Action Row ----------------
+    st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+    cta_col, meta_col = st.columns([0.32, 0.68], gap="medium")
 
     if mode_choice == "Unattended Autonomous Run":
-        if st.button("🚀 Build & Optimize Agent (Unattended)", type="primary"):
+        with cta_col:
+            with st.container(key="forge_cta_wrap"):
+                run_unattended_clicked = st.button(
+                    "Build & Optimize Agent",
+                    icon=":material/rocket_launch:",
+                    type="primary",
+                    key="btn_build_unattended",
+                    width="stretch",
+                )
+        with meta_col:
+            st.markdown(
+                f'<div class="forge-cta-meta">{ICONS["check_circle"]}'
+                "<span>Critic–Optimizer loop · Verified evaluations · Quality report</span></div>",
+                unsafe_allow_html=True,
+            )
+
+        if run_unattended_clicked:
             if not brief_input.strip() or not docs_path_str:
-                st.error("Please provide both a brief and documents.")
+                st.error("Please provide both a brief and source documents.")
             else:
-                out_dir = DEFAULT_RUNS_DIR / run_name / "artifacts"
+                out_dir = DEFAULT_RUNS_DIR / (run_name.strip() or "custom_run") / "artifacts"
                 status_box = st.status("Running ForgeAI Autonomous Pipeline...", expanded=True)
                 budget = BudgetState(max_tokens=budget_cfg.max_tokens, max_seconds=budget_cfg.max_seconds)
                 llm = LLMClient(config=llm_cfg, budget=budget)
@@ -212,129 +484,224 @@ with tab_factory:
                     inv, loaded_docs = inspect_and_load_corpus(docs_path_str)
                     status_box.write(f"Loaded {inv.total_files} files ({inv.total_chars:,} chars).")
                     req = run_intake(
-                        llm, brief_input.strip(), inv, loaded_docs,
-                        unattended=True, strict_groundability=strict_guard,
+                        llm,
+                        brief_input.strip(),
+                        inv,
+                        loaded_docs,
+                        unattended=True,
+                        strict_groundability=strict_guard,
                     )
                     if not req.groundability.proceed_allowed:
                         out_dir.mkdir(parents=True, exist_ok=True)
                         (out_dir / "requirements.json").write_text(req.model_dump_json(indent=2), encoding="utf-8")
                         (out_dir / "requirements.md").write_text(render_requirements_md(req), encoding="utf-8")
-                        status_box.update(label="Blocked by Groundability Guard!", state="error")
+                        status_box.update(label="Blocked by Groundability Guard", state="error")
                         st.error(f"Groundability Guard halted generation: {req.groundability.summary}")
                         st.markdown(render_requirements_md(req))
                     else:
                         status_box.write(f"Groundability: `{req.groundability.status}`. Generating agent & tools...")
                         agent_def = generate_agent_definition(llm, req, inv)
-                        status_box.write(f"Selected tools: `{agent_def.tools}`. Generating >= {budget_cfg.num_eval_cases} eval cases...")
-                        eval_cases = generate_eval_set(llm, req, agent_def, inv, loaded_docs, total_cases=budget_cfg.num_eval_cases)
+                        status_box.write(
+                            f"Selected tools: `{agent_def.tools}`. Generating >= {budget_cfg.num_eval_cases} eval cases..."
+                        )
+                        eval_cases = generate_eval_set(
+                            llm, req, agent_def, inv, loaded_docs, total_cases=budget_cfg.num_eval_cases
+                        )
                         t_results = []
                         if budget_cfg.tournament_enabled:
                             status_box.write("Running 3-prompt tournament (position-swapped pairwise judge)...")
                             agent_def, t_results = run_prompt_tournament(
-                                llm, agent_def, req, eval_cases,
-                                sample_size=budget_cfg.tournament_sample_size, use_llm_judge=use_llm_judge,
+                                llm,
+                                agent_def,
+                                req,
+                                eval_cases,
+                                sample_size=budget_cfg.tournament_sample_size,
+                                use_llm_judge=use_llm_judge,
                             )
                         status_box.write("Running Critic–Optimizer loop (max 3 iterations)...")
                         final_agent, scorecards, changes, verdicts = run_critic_optimizer(
-                            llm, agent_def, eval_cases, budget_cfg, use_llm_judge=use_llm_judge,
+                            llm,
+                            agent_def,
+                            eval_cases,
+                            budget_cfg,
+                            use_llm_judge=use_llm_judge,
                             progress_cb=lambda m: status_box.write(m),
                         )
-                        save_run_artifacts(out_dir, req, final_agent, eval_cases, scorecards, changes, verdicts, llm.budget, t_results)
+                        save_run_artifacts(
+                            out_dir, req, final_agent, eval_cases, scorecards, changes, verdicts, llm.budget, t_results
+                        )
                         st.session_state["active_artifact_dir"] = str(out_dir)
-                        status_box.update(label="ForgeAI Build Complete!", state="complete")
-                        st.success(f"Agent built & verified! Final Pass Rate: {scorecards[-1].overall_pass_rate:.1%}. Artifacts saved to `{out_dir}`.")
+                        delivered_sc = compute_scorecard(0, "delivered", verdicts)
+                        status_box.update(label="ForgeAI Build Complete", state="complete")
+                        st.success(
+                            f"Agent built & verified. Final Pass Rate: {delivered_sc.overall_pass_rate:.1%} "
+                            f"({delivered_sc.passed_cases}/{delivered_sc.total_cases}). Artifacts saved to `{out_dir}`."
+                        )
                 except Exception as exc:
                     status_box.update(label="Build Failed", state="error")
                     st.error(f"Error: {exc}")
     else:
-        # Interactive Intake + Human Checkpoint flow in Streamlit session_state
-        if st.button("Step 1: Run Intake Interviewer & Groundability Guard"):
+        with cta_col:
+            with st.container(key="forge_cta_wrap"):
+                step1_clicked = st.button(
+                    "Build & Optimize Agent",
+                    icon=":material/rocket_launch:",
+                    type="primary",
+                    key="btn_step1_intake",
+                    width="stretch",
+                )
+        with meta_col:
+            st.markdown(
+                f'<div class="forge-cta-meta">{ICONS["check_circle"]}'
+                "<span>Step 1: Intake Interviewer &amp; Groundability Guard before generation</span></div>",
+                unsafe_allow_html=True,
+            )
+
+        if step1_clicked:
             if not brief_input.strip() or not docs_path_str:
-                st.error("Please provide both a brief and documents.")
+                st.error("Please provide both a brief and source documents.")
             else:
-                llm = LLMClient(config=llm_cfg)
-                inv, loaded_docs = inspect_and_load_corpus(docs_path_str)
-                req = run_intake(llm, brief_input.strip(), inv, loaded_docs, unattended=True, strict_groundability=strict_guard)
-                st.session_state["pending_req"] = req.model_dump()
-                st.session_state["pending_docs_dir"] = docs_path_str
-                st.session_state["pending_out_dir"] = str(DEFAULT_RUNS_DIR / run_name / "artifacts")
+                with st.spinner("Inspecting documents & running Intake Interviewer..."):
+                    llm = LLMClient(config=llm_cfg)
+                    inv, loaded_docs = inspect_and_load_corpus(docs_path_str)
+                    req = run_intake(
+                        llm,
+                        brief_input.strip(),
+                        inv,
+                        loaded_docs,
+                        unattended=True,
+                        strict_groundability=strict_guard,
+                    )
+                    st.session_state["pending_req"] = req.model_dump()
+                    st.session_state["pending_docs_dir"] = docs_path_str
+                    st.session_state["pending_out_dir"] = str(
+                        DEFAULT_RUNS_DIR / (run_name.strip() or "custom_run") / "artifacts"
+                    )
 
         if "pending_req" in st.session_state:
             req_obj = RequirementsDoc.model_validate(st.session_state["pending_req"])
-            st.subheader("Human Checkpoint — Review & Edit Requirements")
-            if not req_obj.groundability.proceed_allowed:
-                st.error(f"Groundability Guard Blocked Generation ({req_obj.groundability.status}): {req_obj.groundability.summary}")
-                st.markdown(render_requirements_md(req_obj))
-            else:
-                if req_obj.groundability.status == "PARTIAL_FLAGGED":
-                    st.warning(f"Partial Groundability Gaps Flagged: {req_obj.groundability.unsupported_topics}")
-                with st.form("human_checkpoint_form"):
-                    if req_obj.clarifying_qa:
-                        st.markdown("**Intake Clarifying Questions (<= 5):**")
-                        edited_qas = []
-                        for qi, qa in enumerate(req_obj.clarifying_qa):
-                            ans_val = st.text_input(f"Q{qi + 1}: {qa.question}", value=qa.answer, key=f"qa_edit_{qi}")
-                            edited_qas.append((qa.question, ans_val))
-                    else:
-                        edited_qas = []
-                    edited_scope = st.text_area("Scope", value=req_obj.scope)
-                    edited_audience = st.text_input("Audience", value=req_obj.audience)
-                    edited_tone = st.text_input("Tone", value=req_obj.tone)
-                    edited_must_ans = st.text_area("Must-Answer Topics (one per line)", value="\n".join(req_obj.must_answer_topics))
-                    edited_must_ref = st.text_area("Must-Refuse Topics (one per line)", value="\n".join(req_obj.must_refuse_topics))
-                    approve_btn = st.form_submit_button("✅ Approve & Generate Tested Agent", type="primary")
-                if approve_btn:
-                    if edited_qas:
-                        from forgeai.schemas.models import ClarifyingQA
-                        req_obj.clarifying_qa = [
-                            ClarifyingQA(question=q, answer=a.strip() or "N/A", source="user")
-                            for q, a in edited_qas
-                        ]
-                    req_obj.scope = edited_scope
-                    req_obj.audience = edited_audience
-                    req_obj.tone = edited_tone
-                    req_obj.must_answer_topics = [x.strip() for x in edited_must_ans.splitlines() if x.strip()]
-                    req_obj.must_refuse_topics = [x.strip() for x in edited_must_ref.splitlines() if x.strip()]
-                    req_obj.human_checkpoint_status = "edited"
-                    out_dir = Path(st.session_state["pending_out_dir"])
-                    docs_p = st.session_state["pending_docs_dir"]
-                    with st.status("Generating, Evaluating & Optimizing Approved Agent...", expanded=True) as sb:
-                        budget = BudgetState(max_tokens=budget_cfg.max_tokens, max_seconds=budget_cfg.max_seconds)
-                        llm = LLMClient(config=llm_cfg, budget=budget)
-                        inv, loaded_docs = inspect_and_load_corpus(docs_p)
-                        agent_def = generate_agent_definition(llm, req_obj, inv)
-                        eval_cases = generate_eval_set(llm, req_obj, agent_def, inv, loaded_docs, total_cases=budget_cfg.num_eval_cases)
-                        t_results = []
-                        if budget_cfg.tournament_enabled:
-                            agent_def, t_results = run_prompt_tournament(llm, agent_def, req_obj, eval_cases, sample_size=budget_cfg.tournament_sample_size, use_llm_judge=use_llm_judge)
-                        final_agent, scorecards, changes, verdicts = run_critic_optimizer(llm, agent_def, eval_cases, budget_cfg, use_llm_judge=use_llm_judge, progress_cb=lambda m: sb.write(m))
-                        save_run_artifacts(out_dir, req_obj, final_agent, eval_cases, scorecards, changes, verdicts, llm.budget, t_results)
-                        st.session_state["active_artifact_dir"] = str(out_dir)
-                        sb.update(label="Approved Agent Built!", state="complete")
-                        st.success(f"Built & verified! Pass rate: {scorecards[-1].overall_pass_rate:.1%}")
+            with st.container(border=True):
+                render_card_header(
+                    "doc",
+                    "Human Checkpoint — Review & Edit Requirements",
+                    "Approve or edit clarifying answers, scope, and refusal boundaries before agent generation.",
+                )
+                if not req_obj.groundability.proceed_allowed:
+                    st.error(
+                        f"Groundability Guard Blocked Generation ({req_obj.groundability.status}): "
+                        f"{req_obj.groundability.summary}"
+                    )
+                    st.markdown(render_requirements_md(req_obj))
+                else:
+                    if req_obj.groundability.status == "PARTIAL_FLAGGED":
+                        st.warning(f"Partial Groundability Gaps Flagged: {req_obj.groundability.unsupported_topics}")
+                    with st.form("human_checkpoint_form"):
+                        if req_obj.clarifying_qa:
+                            st.markdown("**Intake Clarifying Questions (<= 5):**")
+                            edited_qas = []
+                            for qi, qa in enumerate(req_obj.clarifying_qa):
+                                ans_val = st.text_input(
+                                    f"Q{qi + 1}: {qa.question}", value=qa.answer, key=f"qa_edit_{qi}"
+                                )
+                                edited_qas.append((qa.question, ans_val))
+                        else:
+                            edited_qas = []
+                        edited_scope = st.text_area("Scope", value=req_obj.scope)
+                        c_aud, c_tone = st.columns(2)
+                        with c_aud:
+                            edited_audience = st.text_input("Audience", value=req_obj.audience)
+                        with c_tone:
+                            edited_tone = st.text_input("Tone", value=req_obj.tone)
+                        edited_must_ans = st.text_area(
+                            "Must-Answer Topics (one per line)", value="\n".join(req_obj.must_answer_topics)
+                        )
+                        edited_must_ref = st.text_area(
+                            "Must-Refuse Topics (one per line)", value="\n".join(req_obj.must_refuse_topics)
+                        )
+                        approve_btn = st.form_submit_button("Approve & Generate Tested Agent", type="primary")
+                    if approve_btn:
+                        if edited_qas:
+                            req_obj.clarifying_qa = [
+                                ClarifyingQA(question=q, answer=a.strip() or "N/A", source="user")
+                                for q, a in edited_qas
+                            ]
+                        req_obj.scope = edited_scope
+                        req_obj.audience = edited_audience
+                        req_obj.tone = edited_tone
+                        req_obj.must_answer_topics = [x.strip() for x in edited_must_ans.splitlines() if x.strip()]
+                        req_obj.must_refuse_topics = [x.strip() for x in edited_must_ref.splitlines() if x.strip()]
+                        req_obj.human_checkpoint_status = "edited"
+                        out_dir = Path(st.session_state["pending_out_dir"])
+                        docs_p = st.session_state["pending_docs_dir"]
+                        with st.status("Generating, Evaluating & Optimizing Approved Agent...", expanded=True) as sb:
+                            budget = BudgetState(max_tokens=budget_cfg.max_tokens, max_seconds=budget_cfg.max_seconds)
+                            llm = LLMClient(config=llm_cfg, budget=budget)
+                            inv, loaded_docs = inspect_and_load_corpus(docs_p)
+                            agent_def = generate_agent_definition(llm, req_obj, inv)
+                            eval_cases = generate_eval_set(
+                                llm, req_obj, agent_def, inv, loaded_docs, total_cases=budget_cfg.num_eval_cases
+                            )
+                            t_results = []
+                            if budget_cfg.tournament_enabled:
+                                agent_def, t_results = run_prompt_tournament(
+                                    llm,
+                                    agent_def,
+                                    req_obj,
+                                    eval_cases,
+                                    sample_size=budget_cfg.tournament_sample_size,
+                                    use_llm_judge=use_llm_judge,
+                                )
+                            final_agent, scorecards, changes, verdicts = run_critic_optimizer(
+                                llm,
+                                agent_def,
+                                eval_cases,
+                                budget_cfg,
+                                use_llm_judge=use_llm_judge,
+                                progress_cb=lambda m: sb.write(m),
+                            )
+                            save_run_artifacts(
+                                out_dir,
+                                req_obj,
+                                final_agent,
+                                eval_cases,
+                                scorecards,
+                                changes,
+                                verdicts,
+                                llm.budget,
+                                t_results,
+                            )
+                            st.session_state["active_artifact_dir"] = str(out_dir)
+                            delivered_sc = compute_scorecard(0, "delivered", verdicts)
+                            sb.update(label="Approved Agent Built", state="complete")
+                            st.success(f"Built & verified. Pass rate: {delivered_sc.overall_pass_rate:.1%}")
 
 
-# ---------------------------------------------------------------------------
-# TAB 2: GENERIC CHAT RUNNER
-# ---------------------------------------------------------------------------
-with tab_chat:
+def _render_chat_runner_tab(llm_cfg: LLMConfig) -> None:
     art_dirs = _discover_artifact_dirs()
     if not art_dirs:
-        st.info("No built agents found yet. Build one in the Factory tab or run a demo first.")
-    else:
-        default_idx = 0
-        active_str = st.session_state.get("active_artifact_dir")
-        if active_str:
-            for i, d in enumerate(art_dirs):
-                if str(d) == active_str:
-                    default_idx = i
-                    break
+        st.info("No built agents found yet. Build one in Factory Builder or run a demo first.")
+        return
 
+    default_idx = 0
+    active_str = st.session_state.get("active_artifact_dir")
+    if active_str:
+        for i, d in enumerate(art_dirs):
+            if str(d) == active_str:
+                default_idx = i
+                break
+
+    with st.container(border=True):
+        render_card_header(
+            "chat",
+            "Generic Chat Runner",
+            "Load any declarative agent_definition.json and test live responses with citations and tool traces.",
+        )
         selected_dir = st.selectbox(
             "Select Built Agent Artifacts",
             art_dirs,
             index=default_idx,
             format_func=lambda p: f"{p.parent.name} ({p.name})",
+            key="chat_select_agent",
         )
         def_path = selected_dir / "agent_definition.json"
         agent_def = AgentDefinition.model_validate_json(def_path.read_text(encoding="utf-8"))
@@ -353,80 +720,116 @@ with tab_chat:
         if chat_key not in st.session_state:
             st.session_state[chat_key] = []
 
-        if st.button("Clear Conversation"):
+        if st.button("Clear Conversation", key="btn_clear_chat"):
             st.session_state[chat_key] = []
 
-        for turn in st.session_state[chat_key]:
-            with st.chat_message(turn["role"]):
-                st.markdown(turn["content"])
-                if turn.get("meta"):
-                    with st.expander("Evidence, Citations & Tool Trace"):
-                        st.json(turn["meta"])
-
-        prompt_q = st.chat_input("Ask this generated agent a question...")
-        if prompt_q:
-            st.session_state[chat_key].append({"role": "user", "content": prompt_q})
-            with st.chat_message("user"):
-                st.markdown(prompt_q)
-
-            with st.chat_message("assistant"):
-                with st.spinner("Retrieving & generating grounded response..."):
-                    llm = LLMClient(config=llm_cfg)
-                    runner = AgentRunner.from_definition_file(def_path, llm=llm)
-                    hist_plain = [{"role": m["role"], "content": m["content"]} for m in st.session_state[chat_key][:-1]]
-                    resp = runner.run_turn(prompt_q, chat_history=hist_plain)
-                st.markdown(resp.answer)
-                meta = {
-                    "citations": resp.citations,
-                    "refused": resp.refused,
-                    "contract_compliant": resp.contract_compliant,
-                    "latency_seconds": resp.latency_seconds,
-                    "tool_calls": resp.tool_calls_made,
-                    "retrieved_chunks": [
-                        {"source": c["source_file"], "section": c["section_label"], "score": c["score"], "snippet": c["text"][:220]}
-                        for c in resp.retrieved_chunks
-                    ],
-                }
+    for turn in st.session_state[chat_key]:
+        with st.chat_message(turn["role"]):
+            st.markdown(turn["content"])
+            if turn.get("meta"):
                 with st.expander("Evidence, Citations & Tool Trace"):
-                    st.json(meta)
-                st.session_state[chat_key].append({"role": "assistant", "content": resp.answer, "meta": meta})
+                    st.json(turn["meta"])
+
+    prompt_q = st.chat_input("Ask this generated agent a question...")
+    if prompt_q:
+        st.session_state[chat_key].append({"role": "user", "content": prompt_q})
+        with st.chat_message("user"):
+            st.markdown(prompt_q)
+
+        with st.chat_message("assistant"):
+            with st.spinner("Retrieving & generating grounded response..."):
+                llm = LLMClient(config=llm_cfg)
+                runner = AgentRunner.from_definition_file(def_path, llm=llm)
+                hist_plain = [
+                    {"role": m["role"], "content": m["content"]} for m in st.session_state[chat_key][:-1]
+                ]
+                resp = runner.run_turn(prompt_q, chat_history=hist_plain)
+            st.markdown(resp.answer)
+            meta = {
+                "citations": resp.citations,
+                "refused": resp.refused,
+                "contract_compliant": resp.contract_compliant,
+                "latency_seconds": resp.latency_seconds,
+                "tool_calls": resp.tool_calls_made,
+                "retrieved_chunks": [
+                    {
+                        "source": c["source_file"],
+                        "section": c["section_label"],
+                        "score": c["score"],
+                        "snippet": c["text"][:220],
+                    }
+                    for c in resp.retrieved_chunks
+                ],
+            }
+            with st.expander("Evidence, Citations & Tool Trace"):
+                st.json(meta)
+            st.session_state[chat_key].append({"role": "assistant", "content": resp.answer, "meta": meta})
 
 
-# ---------------------------------------------------------------------------
-# TAB 3: SCORECARD & HONEST REPORT
-# ---------------------------------------------------------------------------
-with tab_report:
+def _render_scorecard_report_tab(key_prefix: str = "rep") -> None:
     art_dirs = _discover_artifact_dirs()
     if not art_dirs:
         st.info("No completed agent artifacts found yet.")
-    else:
+        return
+
+    default_idx = 0
+    active_str = st.session_state.get("active_artifact_dir")
+    if active_str:
+        for i, d in enumerate(art_dirs):
+            if str(d) == active_str:
+                default_idx = i
+                break
+
+    with st.container(border=True):
+        render_card_header(
+            "chart",
+            "Scorecard & Honest Quality Report",
+            "Inspect per-iteration trajectories, failure categories, and remaining edge-case diagnostics.",
+        )
         rep_dir = st.selectbox(
             "Select Run to Inspect",
             art_dirs,
+            index=default_idx,
             format_func=lambda p: f"{p.parent.name}/{p.name}",
-            key="rep_dir_select",
+            key=f"{key_prefix}_dir_select",
         )
-        sc_path = rep_dir / "scorecard.json"
-        verdicts_path = rep_dir / "final_verdicts.json"
-        report_path = rep_dir / "final_report.md"
 
-        if sc_path.exists():
-            sc_data = json.loads(sc_path.read_text(encoding="utf-8"))
-            df_sc = pd.DataFrame(sc_data)
-            latest = sc_data[-1]
-            m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Final Pass Rate", f"{latest['overall_pass_rate']:.1%}", f"{latest['passed_cases']}/{latest['total_cases']} passed")
-            m2.metric("Mean Composite Score", f"{latest['mean_score']:.3f}")
-            m3.metric("Grounding Rate", f"{latest['grounding_rate']:.1%}")
-            m4.metric("Refusal Accuracy", f"{latest['refusal_accuracy']:.1%}")
+    sc_path = rep_dir / "scorecard.json"
+    verdicts_path = rep_dir / "final_verdicts.json"
+    report_path = rep_dir / "final_report.md"
 
+    if verdicts_path.exists():
+        v_raw = json.loads(verdicts_path.read_text(encoding="utf-8"))
+        v_models = [JudgeVerdict.model_validate(x) for x in v_raw]
+        delivered = compute_scorecard(0, "delivered", v_models)
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Final Pass Rate", f"{delivered.overall_pass_rate:.1%}", f"{delivered.passed_cases}/{delivered.total_cases} passed")
+        m2.metric("Mean Composite Score", f"{delivered.mean_score:.3f}")
+        m3.metric("Grounding Rate", f"{delivered.grounding_rate:.1%}")
+        m4.metric("Refusal Accuracy", f"{delivered.refusal_accuracy:.1%}")
+    elif sc_path.exists():
+        sc_data = json.loads(sc_path.read_text(encoding="utf-8"))
+        latest = sc_data[-1]
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Final Pass Rate", f"{latest['overall_pass_rate']:.1%}", f"{latest['passed_cases']}/{latest['total_cases']} passed")
+        m2.metric("Mean Composite Score", f"{latest['mean_score']:.3f}")
+        m3.metric("Grounding Rate", f"{latest['grounding_rate']:.1%}")
+        m4.metric("Refusal Accuracy", f"{latest['refusal_accuracy']:.1%}")
+
+    if sc_path.exists():
+        sc_data = json.loads(sc_path.read_text(encoding="utf-8"))
+        df_sc = pd.DataFrame(sc_data)
+        with st.container(border=True):
             st.subheader("Per-Iteration Improvement Trajectory")
-            chart_df = df_sc[["label", "overall_pass_rate", "mean_score", "grounding_rate", "refusal_accuracy"]].set_index("label")
+            chart_df = df_sc[
+                ["label", "overall_pass_rate", "mean_score", "grounding_rate", "refusal_accuracy"]
+            ].set_index("label")
             st.line_chart(chart_df)
-            st.dataframe(df_sc, use_container_width=True)
+            st.dataframe(df_sc, width="stretch")
 
-        if verdicts_path.exists():
-            v_data = json.loads(verdicts_path.read_text(encoding="utf-8"))
+    if verdicts_path.exists():
+        v_data = json.loads(verdicts_path.read_text(encoding="utf-8"))
+        with st.container(border=True):
             st.subheader("Per-Case Eval Inspector")
             df_v = pd.DataFrame(
                 [
@@ -442,49 +845,79 @@ with tab_report:
                     for v in v_data
                 ]
             )
-            st.dataframe(df_v, use_container_width=True)
+            st.dataframe(df_v, width="stretch")
 
-        if report_path.exists():
-            with st.expander("Full Honest Quality Report (Markdown)", expanded=True):
-                st.markdown(report_path.read_text(encoding="utf-8"))
+    if report_path.exists():
+        with st.expander("Full Honest Quality Report (Markdown)", expanded=True):
+            st.markdown(report_path.read_text(encoding="utf-8"))
 
 
-# ---------------------------------------------------------------------------
-# TAB 4: REGRESSION & BASELINE LAB
-# ---------------------------------------------------------------------------
-with tab_lab:
+def _render_regression_lab_tab(llm_cfg: LLMConfig, use_llm_judge: bool) -> None:
     art_dirs = _discover_artifact_dirs()
     if not art_dirs:
         st.info("No built runs available yet.")
-    else:
-        col_a, col_b = st.columns(2)
-        with col_a:
-            st.subheader("Factory vs Human Baseline")
-            baseline_comp_files = list(DEFAULT_DEMOS_DIR.rglob("baseline_comparison.md")) if DEFAULT_DEMOS_DIR.exists() else []
+        return
+
+    col_a, col_b = st.columns(2, gap="large")
+    with col_a:
+        with st.container(border=True):
+            render_card_header(
+                "flask",
+                "Factory vs Human Baseline",
+                "Compare ForgeAI against a hand-crafted baseline on the same eval suite.",
+            )
+            baseline_comp_files = (
+                list(DEFAULT_DEMOS_DIR.rglob("baseline_comparison.md")) if DEFAULT_DEMOS_DIR.exists() else []
+            )
             if baseline_comp_files:
                 for bcf in baseline_comp_files:
                     with st.expander(f"Committed Comparison: {bcf.parent.parent.name}", expanded=True):
                         st.markdown(bcf.read_text(encoding="utf-8"))
-            target_art = st.selectbox("Run Fresh Baseline Comparison On", art_dirs, format_func=lambda p: p.parent.name, key="base_art")
-            human_def_file = st.file_uploader("Upload Human Baseline agent_definition.json", type=["json"], key="hum_up")
-            if st.button("Run Head-to-Head Baseline Eval") and human_def_file:
+            target_art = st.selectbox(
+                "Run Fresh Baseline Comparison On",
+                art_dirs,
+                format_func=lambda p: p.parent.name,
+                key="base_art",
+            )
+            human_def_file = st.file_uploader(
+                "Upload Human Baseline agent_definition.json", type=["json"], key="hum_up"
+            )
+            if st.button("Run Head-to-Head Baseline Eval", key="btn_baseline_eval") and human_def_file:
                 tmp_h = target_art / "uploaded_human_baseline.json"
                 tmp_h.write_bytes(human_def_file.getvalue())
                 llm = LLMClient(config=llm_cfg)
                 with st.spinner("Evaluating Factory vs Human Baseline..."):
-                    res = compare_factory_vs_human(target_art, tmp_h, llm=llm, use_llm_judge=use_llm_judge)
+                    compare_factory_vs_human(target_art, tmp_h, llm=llm, use_llm_judge=use_llm_judge)
                 st.markdown((target_art / "baseline_comparison.md").read_text(encoding="utf-8"))
 
-        with col_b:
-            st.subheader("Regression Mode (Docs Changed)")
-            reg_art = st.selectbox("Select Original Agent Artifacts", art_dirs, format_func=lambda p: p.parent.name, key="reg_art")
+    with col_b:
+        with st.container(border=True):
+            render_card_header(
+                "layers",
+                "Regression Mode (Docs Changed)",
+                "Re-run saved eval sets after document revisions and pinpoint what broke.",
+            )
+            committed_reg = (
+                list(DEFAULT_DEMOS_DIR.rglob("regression_report.md")) if DEFAULT_DEMOS_DIR.exists() else []
+            )
+            if committed_reg:
+                for cr in committed_reg:
+                    with st.expander(f"Committed Regression: {cr.parent.parent.name}", expanded=False):
+                        st.markdown(cr.read_text(encoding="utf-8"))
+
+            reg_art = st.selectbox(
+                "Select Original Agent Artifacts",
+                art_dirs,
+                format_func=lambda p: p.parent.name,
+                key="reg_art",
+            )
             mod_files = st.file_uploader(
                 "Upload Updated Document Set",
                 type=["pdf", "csv", "txt", "md", "json"],
                 accept_multiple_files=True,
                 key="reg_files",
             )
-            if st.button("Run Regression Suite") and mod_files:
+            if st.button("Run Regression Suite", key="btn_run_regress") and mod_files:
                 reg_docs_dir = DEFAULT_RUNS_DIR / f"reg_{int(time.time())}" / "docs"
                 reg_docs_dir.mkdir(parents=True, exist_ok=True)
                 for mf in mod_files:
@@ -493,3 +926,118 @@ with tab_lab:
                 with st.spinner("Re-indexing updated corpus & running saved eval set..."):
                     rep = run_regression_check(reg_art, reg_docs_dir, llm=llm, use_llm_judge=use_llm_judge)
                 st.markdown(render_regression_md(rep))
+
+
+def _render_runs_history_view() -> None:
+    st.markdown('<h1 class="forge-hero-title">Runs &amp; History</h1>', unsafe_allow_html=True)
+    st.markdown(
+        '<p class="forge-hero-sub">Browse built agents across demos and workspace runs, or load one into Chat Runner and Reports.</p>',
+        unsafe_allow_html=True,
+    )
+    art_dirs = _discover_artifact_dirs()
+    if not art_dirs:
+        st.info("No completed runs found yet.")
+        return
+
+    rows = []
+    for d in art_dirs:
+        agent_def = AgentDefinition.model_validate_json((d / "agent_definition.json").read_text(encoding="utf-8"))
+        pass_str = "—"
+        score_str = "—"
+        vp = d / "final_verdicts.json"
+        if vp.exists():
+            vs = [JudgeVerdict.model_validate(x) for x in json.loads(vp.read_text(encoding="utf-8"))]
+            sc = compute_scorecard(0, "delivered", vs)
+            pass_str = f"{sc.overall_pass_rate:.1%} ({sc.passed_cases}/{sc.total_cases})"
+            score_str = f"{sc.mean_score:.3f}"
+        rows.append(
+            {
+                "Run": d.parent.name,
+                "Agent Name": agent_def.name,
+                "Version": f"v{agent_def.version}",
+                "Tools": ", ".join(agent_def.tools) or "None (Pure RAG)",
+                "Pass Rate": pass_str,
+                "Mean Score": score_str,
+                "Path": str(d),
+            }
+        )
+
+    with st.container(border=True):
+        st.dataframe(pd.DataFrame(rows), width="stretch")
+        picked = st.selectbox(
+            "Select Run to Open",
+            art_dirs,
+            format_func=lambda p: f"{p.parent.name} ({p.name})",
+            key="history_pick",
+        )
+        c1, c2 = st.columns([0.22, 0.78])
+        with c1:
+            if st.button("Open in Reports", type="primary", key="hist_open_rep"):
+                st.session_state["active_artifact_dir"] = str(picked)
+                st.session_state["nav_section"] = "Reports"
+                st.rerun()
+
+
+def _render_tools_registry_view() -> None:
+    st.markdown('<h1 class="forge-hero-title">Tools Registry</h1>', unsafe_allow_html=True)
+    st.markdown(
+        '<p class="forge-hero-sub">Implemented tools available to ForgeAI’s strict Tool Defect Guard. '
+        "Agents receive only the tools required by their brief and corpus.</p>",
+        unsafe_allow_html=True,
+    )
+    for name, spec in TOOL_REGISTRY.items():
+        with st.container(border=True):
+            st.markdown(f"#### `{name}`")
+            st.markdown(spec.description)
+            c1, c2 = st.columns(2)
+            with c1:
+                st.markdown(f"**When to attach:** {spec.when_to_use}")
+                st.markdown(f"**When NOT to attach:** {spec.when_not_to_use}")
+            with c2:
+                st.markdown("**Parameters Schema:**")
+                st.json(spec.parameters_schema)
+
+
+# ---------------------------------------------------------------------------
+# APPLICATION ENTRYPOINT
+# ---------------------------------------------------------------------------
+llm_cfg, budget_cfg, nav_section = _build_sidebar()
+use_llm_judge = bool(st.session_state.get("use_llm_judge", True))
+
+_render_top_bar(llm_cfg)
+
+if nav_section == "Agent Factory":
+    st.markdown('<h1 class="forge-hero-title">ForgeAI — Autonomous Agent Factory</h1>', unsafe_allow_html=True)
+    st.markdown(
+        '<p class="forge-hero-sub">Turn a brief and your source documents into a grounded agent, '
+        "<strong>with verified evaluations</strong> and a quality report.</p>",
+        unsafe_allow_html=True,
+    )
+
+    tab_factory, tab_chat, tab_report, tab_lab = st.tabs(
+        [
+            "Factory Builder",
+            "Generic Chat Runner",
+            "Scorecard & Honest Report",
+            "Regression & Baseline Lab",
+        ]
+    )
+    with tab_factory:
+        _render_factory_builder_tab(llm_cfg, budget_cfg, use_llm_judge)
+    with tab_chat:
+        _render_chat_runner_tab(llm_cfg)
+    with tab_report:
+        _render_scorecard_report_tab("tab_rep")
+    with tab_lab:
+        _render_regression_lab_tab(llm_cfg, use_llm_judge)
+elif nav_section == "Runs & History":
+    _render_runs_history_view()
+elif nav_section == "Reports":
+    st.markdown('<h1 class="forge-hero-title">Scorecard &amp; Honest Reports</h1>', unsafe_allow_html=True)
+    st.markdown(
+        '<p class="forge-hero-sub">Full audit reports, optimization diffs, and per-case evaluation diagnostics.</p>',
+        unsafe_allow_html=True,
+    )
+    _render_scorecard_report_tab("nav_rep")
+elif nav_section == "Tools Registry":
+    _render_tools_registry_view()
