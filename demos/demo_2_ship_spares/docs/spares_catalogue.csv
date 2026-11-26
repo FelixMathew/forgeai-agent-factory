@@ -1,0 +1,19 @@
+part_id,part_name,category,supplier,unit_price_usd,stock_qty,min_order_qty,lead_time_days,critical_spares,vessel_class
+SP-101,Main Engine Fuel Injector Nozzle,Propulsion,Nordic Marine Propulsion,1450.0,18,2,10,Yes,Panamax Bulk
+SP-102,Turbocharger Labyrinth Seal Kit,Propulsion,Nordic Marine Propulsion,890.0,12,2,14,Yes,Panamax Bulk
+SP-103,Cylinder Liner O-Ring Set,Propulsion,Nordic Marine Propulsion,240.0,45,5,7,No,All Classes
+SP-104,High-Pressure Fuel Pump Plunger,Propulsion,Nordic Marine Propulsion,2150.0,6,1,16,Yes,VLCC Tanker
+SP-105,Exhaust Valve Spindle Assembly,Propulsion,Nordic Marine Propulsion,3200.0,4,1,20,Yes,VLCC Tanker
+SP-106,Crankcase Oil Mist Detector Sensor,Propulsion,Nordic Marine Propulsion,1780.0,9,1,12,Yes,Container 8000TEU
+SP-107,Main Bearing Shell Pair,Propulsion,Nordic Marine Propulsion,2650.0,5,2,18,Yes,Panamax Bulk
+SP-108,Scavenge Air Cooler Gasket Pack,Propulsion,Nordic Marine Propulsion,410.0,22,4,8,No,All Classes
+SP-201,Ballast Water UV Reactor Lamp,Auxiliary,Triton Auxiliary Systems,620.0,30,4,6,Yes,All Classes
+SP-202,Oily Water Separator Coalescer Filter,Auxiliary,Triton Auxiliary Systems,185.0,60,6,5,No,All Classes
+SP-203,Hydraulic Steering Gear Solenoid Valve,Deck & Steering,Triton Auxiliary Systems,940.0,11,2,9,Yes,Container 8000TEU
+SP-204,Emergency Fire Pump Bronze Impeller,Safety,Triton Auxiliary Systems,1280.0,7,1,12,Yes,All Classes
+SP-205,RO Desalination Dosing Membrane,Auxiliary,Triton Auxiliary Systems,540.0,16,2,8,No,VLCC Tanker
+SP-206,Bilge Alarm Optical Sensor Probe,Safety,Triton Auxiliary Systems,730.0,14,2,7,Yes,All Classes
+SP-207,Freshwater Hydrophore Pressure Switch,Auxiliary,Triton Auxiliary Systems,160.0,40,5,4,No,All Classes
+SP-208,Stern Tube Aft Seal Lip Ring,Propulsion,Nordic Marine Propulsion,1950.0,8,1,15,Yes,Container 8000TEU
+SP-209,Inert Gas Deck Water Seal Valve,Safety,Triton Auxiliary Systems,2400.0,3,1,14,Yes,VLCC Tanker
+SP-210,Fuel Oil Purifier Bowl Disc Stack,Propulsion,Nordic Marine Propulsion,1620.0,10,2,11,Yes,Panamax Bulk

@@ -1,0 +1,10 @@
+{
+  "max_tokens": 350000,
+  "max_seconds": 1800.0,
+  "tokens_used": 341044,
+  "prompt_tokens": 311612,
+  "completion_tokens": 29432,
+  "elapsed_seconds": 964.05,
+  "llm_calls": 192,
+  "stopped_reason": "Early stop: remaining token/time budget < 12%."
+}

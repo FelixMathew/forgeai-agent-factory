@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=65.5.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forgeai"
+version = "0.1.0"
+description = "ForgeAI: Autonomous Agent Factory — intakes a brief + docs, generates, evaluates, optimizes, and ships tested RAG+Tool agents."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "streamlit>=1.38.0",
+    "httpx>=0.27.2",
+    "pydantic>=2.9.0",
+    "PyMuPDF>=1.24.0",
+    "pdfplumber>=0.11.0",
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+    "scikit-learn>=1.2.2",
+    "rank-bm25>=0.2.2",
+    "PyYAML>=6.0.0",
+    "rich>=13.9.0",
+    "typer>=0.12.0",
+    "python-dotenv>=1.0.1",
+    "fpdf2>=2.7.9",
+]
+
+[project.scripts]
+forgeai = "forgeai.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["forgeai*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

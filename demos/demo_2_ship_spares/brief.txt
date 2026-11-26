@@ -1,0 +1,1 @@
+I need a ship-spares procurement assistant for vessel superintendents that looks up part specifications, unit prices, stock, and minimum order quantities from our spare parts catalogue CSV, applies supplier contract terms (volume discounts, express freight surcharges, hazmat/certification fees, warranty rules) from supplier PDFs, and accurately calculates total order quotes.

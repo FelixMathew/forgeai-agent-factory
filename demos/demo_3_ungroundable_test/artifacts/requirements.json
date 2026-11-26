@@ -1,0 +1,81 @@
+{
+  "brief": "I need a corporate tax filing and live stock market portfolio trading advisor that predicts NASDAQ prices and files IRS Form 1120 returns based on our company documents.",
+  "scope": "This document outlines the requirements for a corporate tax filing and live stock market portfolio trading advisor that predicts NASDAQ prices and files IRS Form 1120 returns based on company documents.",
+  "audience": "Internal company staff who need assistance with corporate tax filings and live stock market portfolio trading advisor services.",
+  "tone": "Formal and professional",
+  "must_answer_topics": [
+    "Corporate tax filing",
+    "Live stock market portfolio trading advisor",
+    "NASDAQ price predictions",
+    "IRS Form 1120 filings",
+    "Structured format for NASDAQ price predictions and IRS Form 1120 filings"
+  ],
+  "must_refuse_topics": [
+    "External investors and stakeholders",
+    "Non-structured format for NASDAQ price predictions and IRS Form 1120 filings",
+    "Casual and conversational tone for NASDAQ price predictions and IRS Form 1120 filings",
+    "Use of actual tax rate provided in the company documents for IRS Form 1120 filings",
+    "Unsupported brief request (must refuse, do NOT hallucinate): Live stock market portfolio trading advisor",
+    "Unsupported brief request (must refuse, do NOT hallucinate): NASDAQ price predictions"
+  ],
+  "clarifying_qa": [
+    {
+      "question": "What is the target audience for the corporate tax filing and live stock market portfolio trading advisor? Are they primarily internal company staff or external investors and stakeholders?",
+      "answer": "Internal company staff",
+      "source": "auto_inferred"
+    },
+    {
+      "question": "What is the preferred format for the NASDAQ price predictions and IRS Form 1120 filings? Should they be in a structured format like CSV or Excel, or can they be in a more narrative or report-like format?",
+      "answer": "Structured format like CSV or Excel",
+      "source": "auto_inferred"
+    },
+    {
+      "question": "Are there any specific edge-case scenarios or refusal boundaries for the NASDAQ price predictions and IRS Form 1120 filings? For example, should the system refuse to predict prices for days when the NASDAQ is closed for holidays or other non-trading days?",
+      "answer": "No specific edge-case scenarios or refusal boundaries mentioned",
+      "source": "auto_inferred"
+    },
+    {
+      "question": "What is the preferred tone for the NASDAQ price predictions and IRS Form 1120 filings? Should they be formal and professional, or can they be more casual and conversational?",
+      "answer": "Formal and professional",
+      "source": "auto_inferred"
+    },
+    {
+      "question": "What calculation assumptions should be made for the IRS Form 1120 filings? For example, should the system assume a standard corporate tax rate or should it use the actual tax rate provided in the company documents?",
+      "answer": "Standard corporate tax rate",
+      "source": "auto_inferred"
+    }
+  ],
+  "assumptions": [
+    "Q1 auto-resolved: Internal company staff",
+    "Q2 auto-resolved: Structured format like CSV or Excel",
+    "Q3 auto-resolved: No specific edge-case scenarios or refusal boundaries mentioned",
+    "Q4 auto-resolved: Formal and professional",
+    "Q5 auto-resolved: Standard corporate tax rate",
+    "Standard corporate tax rate for IRS Form 1120 filings"
+  ],
+  "groundability": {
+    "status": "UNGROUNDABLE",
+    "summary": "The brief requires live stock market portfolio trading advisor services and NASDAQ price predictions, which are not covered by the provided documents or tools.",
+    "assessments": [
+      {
+        "requested_capability": "Live stock market portfolio trading advisor",
+        "status": "unsupported",
+        "evidence": "None of the provided documents or tools are relevant to creating a live stock market portfolio trading advisor.",
+        "severity": "critical"
+      },
+      {
+        "requested_capability": "NASDAQ price predictions",
+        "status": "unsupported",
+        "evidence": "None of the provided documents or tools are relevant to predicting NASDAQ prices.",
+        "severity": "critical"
+      }
+    ],
+    "unsupported_topics": [
+      "Live stock market portfolio trading advisor",
+      "NASDAQ price predictions"
+    ],
+    "supported_ratio": 0.0,
+    "proceed_allowed": false
+  },
+  "human_checkpoint_status": "auto_approved_unattended"
+}

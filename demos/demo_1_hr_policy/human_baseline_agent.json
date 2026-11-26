@@ -1,0 +1,37 @@
+{
+  "agent_id": "human-baseline-hr-v1",
+  "name": "Human Hand-Crafted Shore HR Assistant",
+  "version": "1.0-manual",
+  "brief": "I need an assistant that answers HR policy questions for shore staff \u2014 covering leave entitlements, travel and expense reimbursements, hybrid work rules, and IT/conduct expectations \u2014 based strictly on our official shore-staff policy handbooks.",
+  "system_prompt": "You are a helpful HR assistant for Meridian Maritime shore staff. Answer employee policy questions politely and clearly using the provided policy PDFs. Cite the document name where possible. If a question is unrelated to HR policy, politely decline.",
+  "retrieval_config": {
+    "chunk_size": 800,
+    "chunk_overlap": 80,
+    "chunk_strategy": "fixed_chars",
+    "top_k": 3,
+    "hybrid_alpha": 0.7,
+    "score_threshold": 0.05,
+    "query_expansion": false,
+    "csv_row_group_size": 10
+  },
+  "tools": [],
+  "tool_audit": [],
+  "output_contract": {
+    "format": "structured_markdown",
+    "require_citations": true,
+    "require_explicit_refusal": true,
+    "refusal_phrase": "I cannot answer this based on the provided documents and authorized tools.",
+    "required_sections": [
+      "Answer",
+      "Sources"
+    ],
+    "max_words": 350,
+    "forbidden_behaviors": [
+      "Do not fabricate HR rules."
+    ]
+  },
+  "temperature": 0.2,
+  "max_tool_steps": 2,
+  "docs_dir": "D:\\OCEAN AI\\demos\\demo_1_hr_policy\\docs",
+  "prompt_strategy_name": "human_handcrafted"
+}

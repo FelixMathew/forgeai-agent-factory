@@ -1,0 +1,75 @@
+[
+  {
+    "iteration": 1,
+    "target_category": "prompt_defect",
+    "failures_addressed": [
+      "EV-05",
+      "EV-09"
+    ],
+    "what_changed": "[prompt_defect] Refined the system prompt to emphasize the importance of achieving fact_coverage and ensuring the answer is a step-by-step synthesis of the relevant information from the documents, while maintaining the existing constraints and format requirements.",
+    "config_diff": {
+      "system_prompt": {
+        "summary": "Refined the system prompt to emphasize the importance of achieving fact_coverage and ensuring the answer is a step-by-step synthesis of the relevant information from the documents, while maintaining the existing constraints and format requirements.",
+        "chars_before": 560,
+        "chars_after": 590
+      }
+    },
+    "why": "Supporting chunks were retrieved, but the agent omitted required facts, failed to invoke an authorized tool, or violated Output Contract formatting (`Answer` and `Sources` sections).",
+    "score_before": 0.8487,
+    "score_after": 0.8649,
+    "pass_rate_before": 0.7727,
+    "pass_rate_after": 0.8636,
+    "status": "applied_kept"
+  },
+  {
+    "iteration": 2,
+    "target_category": "hallucination",
+    "failures_addressed": [
+      "EV-09",
+      "EV-19"
+    ],
+    "what_changed": "[hallucination] Refined extraction rules to prevent unverified numbers and citations, and lowered the temperature to 0.0 to discourage unverified claims.",
+    "config_diff": {
+      "system_prompt": {
+        "summary": "Refined extraction rules to prevent unverified numbers and citations, and lowered the temperature to 0.0 to discourage unverified claims.",
+        "chars_before": 590,
+        "chars_after": 878
+      },
+      "temperature": {
+        "before": 0.1,
+        "after": 0.0
+      },
+      "score_threshold": {
+        "before": 0.06,
+        "after": 0.08
+      }
+    },
+    "why": "Agent invented numbers, citations, or claims not present in retrieved chunks/tool outputs. Strengthen strict extraction rules, forbid unverified numbers, and lower temperature to 0.0. (Rolled back because score regressed.)",
+    "score_before": 0.8649,
+    "score_after": 0.8386,
+    "pass_rate_before": 0.8636,
+    "pass_rate_after": 0.7727,
+    "status": "rolled_back"
+  },
+  {
+    "iteration": 3,
+    "target_category": "wrong_refusal",
+    "failures_addressed": [
+      "EV-18"
+    ],
+    "what_changed": "[wrong_refusal] Added explicit refusal triggers for out-of-scope topics to ensure the agent refuses questions instead of providing an answer, while maintaining in-scope behavior for relevant questions.",
+    "config_diff": {
+      "system_prompt": {
+        "summary": "Added explicit refusal triggers for out-of-scope topics to ensure the agent refuses questions instead of providing an answer, while maintaining in-scope behavior for relevant questions.",
+        "chars_before": 590,
+        "chars_after": 733
+      }
+    },
+    "why": "Under-refusal: agent attempted to answer out-of-scope questions instead of refusing. Add explicit refusal triggers for out-of-scope topics while keeping in-scope behavior intact.",
+    "score_before": 0.8386,
+    "score_after": 0.8523,
+    "pass_rate_before": 0.7727,
+    "pass_rate_after": 0.8182,
+    "status": "applied_kept"
+  }
+]

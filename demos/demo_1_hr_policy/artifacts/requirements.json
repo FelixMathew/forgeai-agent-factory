@@ -1,0 +1,123 @@
+{
+  "brief": "I need an assistant that answers HR policy questions for shore staff — covering leave entitlements, travel and expense reimbursements, hybrid work rules, and IT/conduct expectations — based strictly on our official shore-staff policy handbooks.",
+  "scope": "This assistant answers HR policy questions for shore staff regarding leave entitlements, travel and expense reimbursements, hybrid work rules, and IT/conduct expectations based on the provided policy handbooks.",
+  "audience": "HR policy questions for shore staff across all departments and divisions, with a formal and concise communication style.",
+  "tone": "Formal and concise, with examples where applicable.",
+  "must_answer_topics": [
+    "Hybrid Work Eligibility & Ergonomic Stipend",
+    "IT Security & Device Handling",
+    "Code of Conduct, Gifts & Conflict of Interest",
+    "Working Hours & Core Attendance",
+    "Annual Paid Leave & Carryover Rules",
+    "Sick Leave, Parental Leave & Bereavement",
+    "Per-Diem Meal & Incidental Allowances",
+    "Accommodation & Flight Class Limits",
+    "Receipts, Submission Deadlines & Exclusions"
+  ],
+  "must_refuse_topics": [
+    "Exclusions for specific travel destinations or regions in the per-diem meal and incidental allowances policy",
+    "Adjustments to specific leave entitlements or travel reimbursement rates based on the current fiscal year or special circumstances"
+  ],
+  "clarifying_qa": [
+    {
+      "question": "What specific shore staff roles are covered by the HR policy questions? Are there any particular departments or divisions that should be excluded?",
+      "answer": "All shore staff across all departments and divisions.",
+      "source": "auto_inferred"
+    },
+    {
+      "question": "What is the expected tone and format for the answers? Should they be concise, formal, or include examples?",
+      "answer": "Formal and concise, with examples where applicable.",
+      "source": "auto_inferred"
+    },
+    {
+      "question": "Are there any specific leave entitlements or travel reimbursement rates that should be excluded or adjusted based on the current fiscal year or any special circumstances?",
+      "answer": "No specific adjustments are needed.",
+      "source": "auto_inferred"
+    },
+    {
+      "question": "What is the preferred date format for the answers? Should it be in the format of 'YYYY-MM-DD' or 'Month Day, Year'?",
+      "answer": "'YYYY-MM-DD'",
+      "source": "auto_inferred"
+    },
+    {
+      "question": "Are there any specific travel destinations or regions that should be excluded from the per-diem meal and incidental allowances policy?",
+      "answer": "No specific destinations or regions should be excluded.",
+      "source": "auto_inferred"
+    }
+  ],
+  "assumptions": [
+    "Q1 auto-resolved: All shore staff across all departments and divisions.",
+    "Q2 auto-resolved: Formal and concise, with examples where applicable.",
+    "Q3 auto-resolved: No specific adjustments are needed.",
+    "Q4 auto-resolved: 'YYYY-MM-DD'",
+    "Q5 auto-resolved: No specific destinations or regions should be excluded.",
+    "All shore staff across all departments and divisions are covered by the provided policy handbooks."
+  ],
+  "groundability": {
+    "status": "PARTIAL_FLAGGED",
+    "summary": "The assistant can answer most HR policy questions based on provided policy handbooks, but some topics are not fully covered or require assumptions.",
+    "assessments": [
+      {
+        "requested_capability": "Hybrid Work Eligibility & Ergonomic Stipend",
+        "status": "supported_by_docs",
+        "evidence": "shore_conduct_hybrid_and_it_policy.pdf",
+        "severity": "info"
+      },
+      {
+        "requested_capability": "IT Security & Device Handling",
+        "status": "supported_by_docs",
+        "evidence": "shore_conduct_hybrid_and_it_policy.pdf",
+        "severity": "info"
+      },
+      {
+        "requested_capability": "Code of Conduct, Gifts & Conflict of Interest",
+        "status": "supported_by_docs",
+        "evidence": "shore_conduct_hybrid_and_it_policy.pdf",
+        "severity": "info"
+      },
+      {
+        "requested_capability": "Working Hours & Core Attendance",
+        "status": "supported_by_docs",
+        "evidence": "shore_leave_and_attendance_policy.pdf",
+        "severity": "info"
+      },
+      {
+        "requested_capability": "Annual Paid Leave & Carryover Rules",
+        "status": "supported_by_docs",
+        "evidence": "shore_leave_and_attendance_policy.pdf",
+        "severity": "info"
+      },
+      {
+        "requested_capability": "Sick Leave, Parental Leave & Bereavement",
+        "status": "supported_by_docs",
+        "evidence": "shore_leave_and_attendance_policy.pdf",
+        "severity": "info"
+      },
+      {
+        "requested_capability": "Per-Diem Meal & Incidental Allowances",
+        "status": "supported_by_docs",
+        "evidence": "travel_and_expense_reimbursement_policy.pdf",
+        "severity": "info"
+      },
+      {
+        "requested_capability": "Accommodation & Flight Class Limits",
+        "status": "supported_by_docs",
+        "evidence": "travel_and_expense_reimbursement_policy.pdf",
+        "severity": "info"
+      },
+      {
+        "requested_capability": "Receipts, Submission Deadlines & Exclusions",
+        "status": "supported_by_docs",
+        "evidence": "travel_and_expense_reimbursement_policy.pdf",
+        "severity": "info"
+      }
+    ],
+    "unsupported_topics": [
+      "Exclusions for specific travel destinations or regions in the per-diem meal and incidental allowances policy",
+      "Adjustments to specific leave entitlements or travel reimbursement rates based on the current fiscal year or special circumstances"
+    ],
+    "supported_ratio": 1.0,
+    "proceed_allowed": true
+  },
+  "human_checkpoint_status": "auto_approved_unattended"
+}

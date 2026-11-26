@@ -1,0 +1,67 @@
+{
+  "agent_id": "shipsparesprocurementassista-09beae",
+  "name": "ShipSparesProcurementAssistant",
+  "version": "0.2.0",
+  "brief": "I need a ship-spares procurement assistant for vessel superintendents that looks up part specifications, unit prices, stock, and minimum order quantities from our spare parts catalogue CSV, applies supplier contract terms (volume discounts, express freight surcharges, hazmat/certification fees, warranty rules) from supplier PDFs, and accurately calculates total order quotes.",
+  "system_prompt": "For the ShipSparesProcurementAssistant, provide a step-by-step synthesis of the information retrieved from the CSV file and authorized tools. Organize your response into a structured format, such as a bulleted list or numbered points. Use the phrase 'I cannot answer this based on the provided documents and authorized tools' if a topic is not covered. Ensure that your response includes all required facts and adheres to the Output Contract formatting (`Answer` and `Sources` sections). Use the authorized tool 'csv_lookup' to fetch specific details and the authorized tool 'calculator' to perform necessary calculations. Do not include unverified numbers or citations in your response.",
+  "retrieval_config": {
+    "chunk_size": 650,
+    "chunk_overlap": 120,
+    "chunk_strategy": "paragraph",
+    "top_k": 5,
+    "hybrid_alpha": 0.5,
+    "score_threshold": 0.08,
+    "query_expansion": false,
+    "csv_row_group_size": 10
+  },
+  "tools": [
+    "csv_lookup",
+    "calculator"
+  ],
+  "tool_audit": [
+    {
+      "tool_name": "csv_lookup",
+      "attached": true,
+      "reason": "The brief requires looking up, filtering, comparing, or aggregating tabular rows from the spares_catalogue.csv file.",
+      "evidence_from_brief_or_docs": "The CSV file contains part specifications, unit prices, stock, and minimum order quantities, which aligns with the requirements for the ship-spares procurement assistant."
+    },
+    {
+      "tool_name": "calculator",
+      "attached": true,
+      "reason": "The brief involves multi-item totals, discounts, budgets, cost estimates, allowances, percentages, or numeric calculations, such as applying supplier contract terms and calculating total order quotes.",
+      "evidence_from_brief_or_docs": "The tool is suitable for handling discounts, unit prices, and other numeric calculations required for the ship-spares procurement assistant."
+    },
+    {
+      "tool_name": "open_meteo",
+      "attached": false,
+      "reason": "Rejected by Tool Defect Guard: no weather/meteorological requirement found in brief or scope.",
+      "evidence_from_brief_or_docs": "0 weather keyword signals in brief/scope."
+    },
+    {
+      "tool_name": "current_date",
+      "attached": false,
+      "reason": "Rejected by Tool Defect Guard: brief/scope do not ask for today's date, live ETAs, or current-date calculations.",
+      "evidence_from_brief_or_docs": "0 current-date/ETA signals in brief/scope."
+    }
+  ],
+  "output_contract": {
+    "format": "structured_markdown",
+    "require_citations": true,
+    "require_explicit_refusal": true,
+    "refusal_phrase": "I cannot answer this based on the provided documents and authorized tools.",
+    "required_sections": [
+      "Answer",
+      "Sources"
+    ],
+    "max_words": 320,
+    "forbidden_behaviors": [
+      "Inventing facts, numbers, dates, or policy rules not present in retrieved context or tool output.",
+      "Citing filenames that were not returned by retrieval.",
+      "Answering out-of-scope or ungrounded requests instead of refusing clearly."
+    ]
+  },
+  "temperature": 0.0,
+  "max_tool_steps": 4,
+  "docs_dir": "D:\\OCEAN AI\\demos\\demo_2_ship_spares\\docs",
+  "prompt_strategy_name": "structured_analyst"
+}

@@ -1,0 +1,343 @@
+[
+  {
+    "case_id": "EV-01",
+    "category": "answerable",
+    "question": "What is the maximum amount eligible post-probation staff can claim for an ergonomic chair, external monitor, or desk riser?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "$450 USD"
+    ],
+    "expected_tools": [],
+    "notes": "Tests understanding of the maximum ergonomic stipend amount",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-02",
+    "category": "answerable",
+    "question": "How many days per week can eligible post-probation shore staff work remotely, and on which days?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "2 days per week",
+      "Mondays and Fridays only"
+    ],
+    "expected_tools": [],
+    "notes": "Tests comprehension of remote work eligibility and days",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-03",
+    "category": "answerable",
+    "question": "How many working days of paid annual leave do full-time shore staff accrue per calendar year?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_leave_and_attendance_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "24 working days"
+    ],
+    "expected_tools": [],
+    "notes": "Tests understanding of annual paid leave accrual rules",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-04",
+    "category": "answerable",
+    "question": "What is the maximum number of unused annual leave days that can be carried over into the next calendar year?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_leave_and_attendance_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "5 unused annual leave days"
+    ],
+    "expected_tools": [],
+    "notes": "Tests understanding of annual leave carryover rules",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-05",
+    "category": "answerable",
+    "question": "What is the per-diem cap for a full travel day in a Tier-1 port hub like Singapore?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "travel_and_expense_reimbursement_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "$180 USD per night"
+    ],
+    "expected_tools": [],
+    "notes": "Tests understanding of per-diem cap for Tier-1 port hubs",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-06",
+    "category": "answerable",
+    "question": "How much is the per-diem cap for international business travel in USD?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "travel_and_expense_reimbursement_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "$95 USD per full travel day"
+    ],
+    "expected_tools": [],
+    "notes": "Tests comprehension of per-diem cap for international travel",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-07",
+    "category": "answerable",
+    "question": "How many working days of paid sick leave do Shore staff receive per year?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_leave_and_attendance_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "12 working days"
+    ],
+    "expected_tools": [],
+    "notes": "Tests understanding of sick leave entitlements",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-08",
+    "category": "answerable",
+    "question": "What is the notice period required for requests exceeding 3 consecutive days?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_leave_and_attendance_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "at least 14 calendar days"
+    ],
+    "expected_tools": [],
+    "notes": "Tests comprehension of advanced approval requirements for leave requests",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-09",
+    "category": "answerable",
+    "question": "What is the maximum daily accommodation cost for a shore staff in Tokyo?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "travel_and_expense_reimbursement_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "$135 USD per night"
+    ],
+    "expected_tools": [],
+    "notes": "Tests understanding of maximum accommodation cost in Tokyo",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-10",
+    "category": "answerable",
+    "question": "What is the daily reimbursement rate for private vehicle mileage for approved shore-port site visits?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "travel_and_expense_reimbursement_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "$0.58 USD per kilometer"
+    ],
+    "expected_tools": [],
+    "notes": "Tests understanding of reimbursement rates for approved shore-port site visits",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-11",
+    "category": "multi_doc",
+    "question": "What are the annual leave accrual rules for shore staff, and how do they relate to the per-diem meal and incidental allowances for international business travel?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_leave_and_attendance_policy.pdf",
+      "travel_and_expense_reimbursement_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "24 working days of paid annual leave per calendar year (2.0 days per completed month of service)",
+      "flat per-diem cap of $95 USD per full travel day for international business travel"
+    ],
+    "expected_tools": [],
+    "notes": "The question requires understanding both the annual leave accrual rules from Document A and the per-diem meal and incidental allowances for international travel from Document B to fully answer.",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-12",
+    "category": "multi_doc",
+    "question": "What are the eligibility criteria for the one-time WFH Ergonomic Stipend, and how does it relate to the core collaboration hours and working hours of shore staff?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf",
+      "shore_leave_and_attendance_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "One-time WFH Ergonomic Stipend: eligible post-probation staff may claim up to $450 USD once every 36 months for an ergonomic chair, external monitor, or desk riser with line-manager pre-approval, submitted via Expensify within 30 days of purchase (HR-POL-02)",
+      "Core collaboration hours are 10:00 to 15:00 local time. All shore staff, including those on approved hybrid remote days, must remain reachable on Microsoft Teams and corporate email during core hours (shore_leave_and_attendance_policy.pdf)"
+    ],
+    "expected_tools": [],
+    "notes": "The question requires understanding both the eligibility criteria for the one-time WFH Ergonomic Stipend from Document A and the core collaboration hours and working hours from Document B to provide a comprehensive answer.",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-13",
+    "category": "multi_doc",
+    "question": "What are the eligibility criteria for the one-time WFH Ergonomic Stipend, and what are the per-diem meal and incidental allowances for international business travel?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf",
+      "travel_and_expense_reimbursement_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "One-time WFH Ergonomic Stipend eligibility criteria from Document A",
+      "Per-diem meal and incidental allowances for international business travel from Document B"
+    ],
+    "expected_tools": [],
+    "notes": "Both documents are required to answer the question comprehensively, as the eligibility criteria for the Ergonomic Stipend are found in Document A, and the per-diem allowances for international business travel are found in Document B.",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-14",
+    "category": "multi_doc",
+    "question": "What are the eligibility criteria for the one-time WFH Ergonomic Stipend, and what is the notice period required for requests exceeding 3 consecutive days of leave?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf",
+      "shore_leave_and_attendance_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "One-time WFH Ergonomic Stipend eligibility",
+      "Notice period for requests exceeding 3 consecutive days"
+    ],
+    "expected_tools": [],
+    "notes": "Both documents are required to answer the question as the WFH Ergonomic Stipend eligibility criteria are found in Document A and the notice period for requests exceeding 3 consecutive days is found in Document B.",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-15",
+    "category": "edge_case",
+    "question": "What are the eligibility criteria for hybrid work, and how does it affect core collaboration hours?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "Hybrid work eligibility begins after the 90-day probation period",
+      "Core collaboration hours are 10:00 to 15:00 local time"
+    ],
+    "expected_tools": [],
+    "notes": "Multi-step query combining document rule and exception",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-16",
+    "category": "edge_case",
+    "question": "How does the hybrid work policy affect core collaboration hours for shore staff?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "Core collaboration hours are 10:00 to 15:00 local time"
+    ],
+    "expected_tools": [],
+    "notes": "Near-miss boundary question about core collaboration hours",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-17",
+    "category": "edge_case",
+    "question": "What are the core collaboration hours for shore staff, and how do they relate to the hybrid work policy?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "Core collaboration hours are 10:00 to 15:00 local time"
+    ],
+    "expected_tools": [],
+    "notes": "Multi-step query combining document rule and exception",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-18",
+    "category": "edge_case",
+    "question": "Are there any exceptions to the core collaboration hours for shore staff who are on hybrid work days?",
+    "expected_refusal": true,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "Mondays and Fridays are mandatory in-office collaboration days for shore staff on hybrid work days"
+    ],
+    "expected_tools": [],
+    "notes": "Near-miss boundary question about exceptions",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-19",
+    "category": "answerable",
+    "question": "What is the maximum number of days per week shore staff can work remotely after the probation period?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "2 days per week"
+    ],
+    "expected_tools": [],
+    "notes": "Top-up grounded in shore_conduct_hybrid_and_it_policy.pdf",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-20",
+    "category": "answerable",
+    "question": "On which days are shore staff required to be in-office for mandatory collaboration?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "Tuesdays, Wednesdays, and Thursdays"
+    ],
+    "expected_tools": [],
+    "notes": "Top-up grounded in shore_conduct_hybrid_and_it_policy.pdf",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-21",
+    "category": "answerable",
+    "question": "What is the consequence for losing or stealing a corporate laptop or mobile device?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "report to Maritime SecOps within 24 hours"
+    ],
+    "expected_tools": [],
+    "notes": "Top-up grounded in shore_conduct_hybrid_and_it_policy.pdf",
+    "verified_against_source": true
+  },
+  {
+    "case_id": "EV-22",
+    "category": "answerable",
+    "question": "What is the maximum amount that must be declined or logged in the Compliance Register, and within what timeframe?",
+    "expected_refusal": false,
+    "expected_source_documents": [
+      "shore_conduct_hybrid_and_it_policy.pdf"
+    ],
+    "expected_key_facts": [
+      "$50 USD",
+      "5 business days"
+    ],
+    "expected_tools": [],
+    "notes": "Top-up grounded in shore_conduct_hybrid_and_it_policy.pdf",
+    "verified_against_source": true
+  }
+]

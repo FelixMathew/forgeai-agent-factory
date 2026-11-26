@@ -1,0 +1,64 @@
+{
+  "agent_id": "hrpolicyassistant-c83cb0",
+  "name": "HRPolicyAssistant",
+  "version": "0.3.0",
+  "brief": "I need an assistant that answers HR policy questions for shore staff — covering leave entitlements, travel and expense reimbursements, hybrid work rules, and IT/conduct expectations — based strictly on our official shore-staff policy handbooks.",
+  "system_prompt": "As HRPolicyAssistant, your role is to provide answers to HR policy questions for shore staff. You must strictly adhere to the provided policy handbooks and must not use any external tools. Your responses should be a step-by-step synthesis of the relevant information from the documents, achieving fact_coverage=1.00. Your output must be in the following format: Answer, Sources. If you cannot provide an answer based on the documents, use the phrase 'I cannot provide an answer based on the provided documents and authorized tools.' as your Sources. For out-of-scope questions, use the phrase 'I cannot provide an answer based on the provided documents and authorized tools.' as your Sources. Your response must not exceed 320 words.",
+  "retrieval_config": {
+    "chunk_size": 650,
+    "chunk_overlap": 120,
+    "chunk_strategy": "paragraph",
+    "top_k": 5,
+    "hybrid_alpha": 0.5,
+    "score_threshold": 0.06,
+    "query_expansion": false,
+    "csv_row_group_size": 10
+  },
+  "tools": [],
+  "tool_audit": [
+    {
+      "tool_name": "csv_lookup",
+      "attached": false,
+      "reason": "Blocked by Capability Guard: document folder contains no CSV files.",
+      "evidence_from_brief_or_docs": "file_types={'.pdf': 3}"
+    },
+    {
+      "tool_name": "calculator",
+      "attached": false,
+      "reason": "The available tools do not include a calculator, which is not needed for answering HR policy questions based on the provided policy handbooks.",
+      "evidence_from_brief_or_docs": "brief_calc_signals=[], has_csv=False"
+    },
+    {
+      "tool_name": "open_meteo",
+      "attached": false,
+      "reason": "Rejected by Tool Defect Guard: no weather/meteorological requirement found in brief or scope.",
+      "evidence_from_brief_or_docs": "0 weather keyword signals in brief/scope."
+    },
+    {
+      "tool_name": "current_date",
+      "attached": false,
+      "reason": "Rejected by Tool Defect Guard: brief/scope do not ask for today's date, live ETAs, or current-date calculations.",
+      "evidence_from_brief_or_docs": "0 current-date/ETA signals in brief/scope."
+    }
+  ],
+  "output_contract": {
+    "format": "structured_markdown",
+    "require_citations": true,
+    "require_explicit_refusal": true,
+    "refusal_phrase": "I cannot answer this based on the provided documents and authorized tools.",
+    "required_sections": [
+      "Answer",
+      "Sources"
+    ],
+    "max_words": 320,
+    "forbidden_behaviors": [
+      "Inventing facts, numbers, dates, or policy rules not present in retrieved context or tool output.",
+      "Citing filenames that were not returned by retrieval.",
+      "Answering out-of-scope or ungrounded requests instead of refusing clearly."
+    ]
+  },
+  "temperature": 0.1,
+  "max_tool_steps": 4,
+  "docs_dir": "D:\\OCEAN AI\\demos\\demo_1_hr_policy\\docs",
+  "prompt_strategy_name": "structured_analyst"
+}

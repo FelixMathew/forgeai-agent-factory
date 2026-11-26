@@ -1,0 +1,10 @@
+{
+  "max_tokens": 350000,
+  "max_seconds": 1800.0,
+  "tokens_used": 264263,
+  "prompt_tokens": 237062,
+  "completion_tokens": 27201,
+  "elapsed_seconds": 986.86,
+  "llm_calls": 224,
+  "stopped_reason": null
+}

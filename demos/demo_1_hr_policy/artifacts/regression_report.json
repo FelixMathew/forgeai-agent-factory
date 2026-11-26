@@ -1,0 +1,130 @@
+{
+  "baseline_pass_rate": 0.8182,
+  "after_pass_rate": 0.6818,
+  "delta_pass_rate": -0.1364,
+  "broken_cases": [
+    {
+      "case_id": "EV-03",
+      "category": "answerable",
+      "question": "How many working days of paid annual leave do full-time shore staff accrue per calendar year?",
+      "before_passed": true,
+      "after_passed": false,
+      "before_score": 1.0,
+      "after_score": 0.45,
+      "change_type": "regression_broken",
+      "before_failure": null,
+      "after_failure": "retrieval_miss",
+      "explanation": "Expected evidence missing from top-5 chunks (source_recall=1.00, ctx_fact_cov=0.00)."
+    },
+    {
+      "case_id": "EV-04",
+      "category": "answerable",
+      "question": "What is the maximum number of unused annual leave days that can be carried over into the next calendar year?",
+      "before_passed": true,
+      "after_passed": false,
+      "before_score": 1.0,
+      "after_score": 0.45,
+      "change_type": "regression_broken",
+      "before_failure": null,
+      "after_failure": "prompt_defect",
+      "explanation": "Evidence was retrieved (ctx_cov=1.00), but answer achieved fact_coverage=0.00, contract_ok=True."
+    },
+    {
+      "case_id": "EV-07",
+      "category": "answerable",
+      "question": "How many working days of paid sick leave do Shore staff receive per year?",
+      "before_passed": true,
+      "after_passed": false,
+      "before_score": 1.0,
+      "after_score": 0.45,
+      "change_type": "regression_broken",
+      "before_failure": null,
+      "after_failure": "prompt_defect",
+      "explanation": "Evidence was retrieved (ctx_cov=1.00), but answer achieved fact_coverage=0.00, contract_ok=True."
+    },
+    {
+      "case_id": "EV-11",
+      "category": "multi_doc",
+      "question": "What are the annual leave accrual rules for shore staff, and how do they relate to the per-diem meal and incidental allowances for international business travel?",
+      "before_passed": true,
+      "after_passed": false,
+      "before_score": 1.0,
+      "after_score": 0.725,
+      "change_type": "regression_broken",
+      "before_failure": null,
+      "after_failure": "prompt_defect",
+      "explanation": "Evidence was retrieved (ctx_cov=0.50), but answer achieved fact_coverage=0.50, contract_ok=True."
+    },
+    {
+      "case_id": "EV-22",
+      "category": "answerable",
+      "question": "What is the maximum amount that must be declined or logged in the Compliance Register, and within what timeframe?",
+      "before_passed": true,
+      "after_passed": false,
+      "before_score": 1.0,
+      "after_score": 0.448,
+      "change_type": "regression_broken",
+      "before_failure": null,
+      "after_failure": "hallucination",
+      "explanation": "Ungrounded claims detected (novel_numbers=[], fabricated_citations=[])."
+    }
+  ],
+  "fixed_cases": [
+    {
+      "case_id": "EV-09",
+      "category": "answerable",
+      "question": "What is the maximum daily accommodation cost for a shore staff in Tokyo?",
+      "before_passed": false,
+      "after_passed": true,
+      "before_score": 0.2,
+      "after_score": 1.0,
+      "change_type": "fixed",
+      "before_failure": "hallucination",
+      "after_failure": null,
+      "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True)."
+    },
+    {
+      "case_id": "EV-15",
+      "category": "edge_case",
+      "question": "What are the eligibility criteria for hybrid work, and how does it affect core collaboration hours?",
+      "before_passed": false,
+      "after_passed": true,
+      "before_score": 0.599,
+      "after_score": 1.0,
+      "change_type": "fixed",
+      "before_failure": "hallucination",
+      "after_failure": null,
+      "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True)."
+    }
+  ],
+  "unchanged_fail_cases": [
+    {
+      "case_id": "EV-16",
+      "category": "edge_case",
+      "question": "How does the hybrid work policy affect core collaboration hours for shore staff?",
+      "before_passed": false,
+      "after_passed": false,
+      "before_score": 0.448,
+      "after_score": 0.698,
+      "change_type": "unchanged_fail",
+      "before_failure": "hallucination",
+      "after_failure": "prompt_defect",
+      "explanation": "Evidence was retrieved (ctx_cov=1.00), but answer achieved fact_coverage=0.45, contract_ok=True."
+    },
+    {
+      "case_id": "EV-18",
+      "category": "edge_case",
+      "question": "Are there any exceptions to the core collaboration hours for shore staff who are on hybrid work days?",
+      "before_passed": false,
+      "after_passed": false,
+      "before_score": 0.0,
+      "after_score": 0.0,
+      "change_type": "unchanged_fail",
+      "before_failure": "wrong_refusal",
+      "after_failure": "wrong_refusal",
+      "explanation": "Under-refusal: answered an out-of-scope question instead of refusing."
+    }
+  ],
+  "unchanged_pass_count": 13,
+  "summary": "Regression Check against `docs_v2_policy_update`: pass rate 81.8% -> 68.2% (-13.6%). Broken: 5, Fixed: 2, Unchanged Pass: 13, Unchanged Fail: 2."
+}

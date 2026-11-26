@@ -1,0 +1,1281 @@
+[
+  {
+    "case_id": "EV-01",
+    "category": "answerable",
+    "question": "What is the minimum volume discount tier for orders?",
+    "passed": false,
+    "score": 0.475,
+    "grounded": false,
+    "fact_coverage": 0.5,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": "hallucination",
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 0.5,
+      "fabricated_citations": [
+        "spares_catalogue.csv"
+      ],
+      "novel_numbers": [],
+      "word_count": 44,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "- $5,000 USD",
+            "covered": true
+          },
+          {
+            "fact": "- $15,000 USD",
+            "covered": false
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": [
+          "Volume Discount Tiers (calculated on gross subtotal before freight/fees): Orders with subtotal >= $5,000 USD receive a 5% volume discount.",
+          "Triton Auxiliary Systems Ltd. - Commercial Terms & Compliance",
+          "Supplier Code: TAS-2026 | Applies to all 'Triton Auxiliary Systems' SKUs in spares_catalogue.csv",
+          "Discounts, Small-Order Penalty & Handling Fees",
+          "Quantity & Value Discounts: 4% discount when ordering >= 10 units of any single SKU, OR 8% discount when total gross order subtotal >= $10,000 USD (highest single tier applies; discounts do not stack).",
+          "Small-Order Handling Penalty: Any Purchase Order with gross subtotal strictly under $1,000 USD incurs a mandatory $150 USD small-order fee.",
+          "Payment Terms: Net 30 calendar days from invoice date.",
+          "Return Policy: Unused items with unbroken OEM factory seals may be returned within 21 calendar days of delivery subject to a 10% restocking fee.",
+          "Classification Certificates (DNV / Lloyd's Register Type Approval): Provided free of charge ($0) for critical_spares=Yes propulsion items; $120 USD flat fee per certificate for non-critical items (critical_spares=No)."
+        ]
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": [
+          "Volume Discount Tiers (calculated on gross subtotal before freight/fees): Orders with subtotal >= $5,000 USD receive a 5% volume discount.",
+          "Triton Auxiliary Systems Ltd. - Commercial Terms & Compliance",
+          "Supplier Code: TAS-2026 | Applies to all 'Triton Auxiliary Systems' SKUs in spares_catalogue.csv",
+          "Discounts, Small-Order Penalty & Handling Fees",
+          "Quantity & Value Discounts: 4% discount when ordering >= 10 units of any single SKU, OR 8% discount when total gross order subtotal >= $10,000 USD (highest single tier applies; discounts do not stack).",
+          "Small-Order Handling Penalty: Any Purchase Order with gross subtotal strictly under $1,000 USD incurs a mandatory $150 USD small-order fee.",
+          "Payment Terms: Net 30 calendar days from invoice date.",
+          "Return Policy: Unused items with unbroken OEM factory seals may be returned within 21 calendar days of delivery subject to a 10% restocking fee.",
+          "Classification Certificates (DNV / Lloyd's Register Type Approval): Provided free of charge ($0) for critical_spares=Yes propulsion items; $120 USD flat fee per certificate for non-critical items (critical_spares=No)."
+        ]
+      }
+    },
+    "explanation": "Ungrounded claims detected (novel_numbers=[], fabricated_citations=['spares_catalogue.csv']).",
+    "agent_answer": "## Answer\nThe minimum volume discount tier for orders with a subtotal of $5,000 USD or more in the spares_catalogue.csv file is a 5% volume discount. This information is derived from the nordic_marine_propulsion_terms.pdf document, which is referenced in the spares_catalogue.csv file.\n\n## Sources\nnordic_marine_propulsion_terms.pdf",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 4.031,
+    "tokens_used": 1532
+  },
+  {
+    "case_id": "EV-02",
+    "category": "answerable",
+    "question": "What is the unit price of the High-Pressure Fuel Pump Plunger?",
+    "passed": false,
+    "score": 0.698,
+    "grounded": true,
+    "fact_coverage": 0.45,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": "prompt_defect",
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 18,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": true,
+        "fact_results": [
+          {
+            "fact": "unit_price_usd: 2150.0",
+            "covered": false
+          }
+        ],
+        "all_grounded": false,
+        "hallucinated_details": [
+          "High-Pressure Fuel Pump Plunger (part_id: SP-104)",
+          "$2150.0"
+        ]
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": [
+          "High-Pressure Fuel Pump Plunger (part_id: SP-104)",
+          "$2150.0"
+        ]
+      }
+    },
+    "explanation": "Evidence was retrieved (ctx_cov=1.00), but answer achieved fact_coverage=0.45, contract_ok=True.",
+    "agent_answer": "## Answer\nThe unit price of the High-Pressure Fuel Pump Plunger (part_id: SP-104) is $2150.0.\n\n## Sources\nspares_catalogue.csv",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.641,
+    "tokens_used": 2255
+  },
+  {
+    "case_id": "EV-03",
+    "category": "answerable",
+    "question": "What is the minimum order quantity for the Cylinder Liner O-Ring Set?",
+    "passed": true,
+    "score": 1.0,
+    "grounded": true,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 17,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "min_order_qty: 5",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nThe minimum order quantity for the Cylinder Liner O-Ring Set is 5.\n\n## Sources\nspares_catalogue.csv",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.469,
+    "tokens_used": 2271
+  },
+  {
+    "case_id": "EV-04",
+    "category": "answerable",
+    "question": "What is the mandatory small-order fee for a purchase order with a gross subtotal under $1,000 USD?",
+    "passed": true,
+    "score": 1.0,
+    "grounded": true,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 65,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "The mandatory small-order fee for a purchase order with a gross subtotal under $1,000 USD is $150 USD.",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nThe mandatory small-order fee for a purchase order with a gross subtotal under $1,000 USD is $150 USD. This information is derived from the Triton Auxiliary Systems Ltd. - Commercial Terms & Compliance sheet, which states that any Purchase Order with a gross subtotal strictly under $1,000 USD incurs a mandatory $150 USD small-order fee.\n\n## Sources\n- triton_auxiliary_systems_spec.pdf | Section: Page 1",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 4.625,
+    "tokens_used": 2340
+  },
+  {
+    "case_id": "EV-05",
+    "category": "answerable",
+    "question": "What is the minimum payment term for the Bill of Lading date?",
+    "passed": true,
+    "score": 1.0,
+    "grounded": true,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 41,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "Net 45 calendar days",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nThe minimum payment term for the Bill of Lading date is Net 45 calendar days. This information is derived from the document `nordic_marine_propulsion_terms.pdf` on Page 1, under the section titled \"Payment, Cancellation & Class Certification Fees\". \n\n## Sources\nnordic_marine_propulsion_terms.pdf",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.875,
+    "tokens_used": 1527
+  },
+  {
+    "case_id": "EV-06",
+    "category": "answerable",
+    "question": "What is the payment term for the items purchased?",
+    "passed": false,
+    "score": 0.45,
+    "grounded": true,
+    "fact_coverage": 0.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": "prompt_defect",
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 0.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 40,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "Payment Terms: Net 30 calendar days from invoice date.",
+            "covered": false
+          },
+          {
+            "fact": "Payment Terms: Net 45 calendar days from Bill of Lading date.",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": [
+          "Volume Discounts & Express Freight",
+          "Fees",
+          "Warranty & Certified Installation Extension",
+          "Warranty & Fuel Compliance Exclusions",
+          "Payment, Cancellation & Class Certification Fees"
+        ]
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": [
+          "Volume Discounts & Express Freight",
+          "Fees",
+          "Warranty & Certified Installation Extension",
+          "Warranty & Fuel Compliance Exclusions",
+          "Payment, Cancellation & Class Certification Fees"
+        ]
+      }
+    },
+    "explanation": "Evidence was retrieved (ctx_cov=1.00), but answer achieved fact_coverage=0.00, contract_ok=True.",
+    "agent_answer": "## Answer\nThe payment term for the items purchased is Net 45 calendar days from the Bill of Lading date. This information is derived from the document `nordic_marine_propulsion_terms.pdf` on Page 1, specifically in the Fees section. \n\n## Sources\n- `nordic_marine_propulsion_terms.pdf`",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.828,
+    "tokens_used": 1521
+  },
+  {
+    "case_id": "EV-07",
+    "category": "answerable",
+    "question": "How long is the extended warranty period if commissioning is signed off by a Triton-certified field technician?",
+    "passed": true,
+    "score": 1.0,
+    "grounded": true,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [
+        "3.3"
+      ],
+      "word_count": 60,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "Extended Warranty: Automatically extended to 24 months if commissioning is signed off by a Triton-certified field technician.",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nThe extended warranty period is automatically extended to 24 months if commissioning is signed off by a Triton-certified field technician. This information is derived from the triton_auxiliary_systems_spec.pdf document, specifically from Section 3.3.1, which states that the Extended Warranty is automatically extended to 24 months if commissioning is signed off by a Triton-certified field technician.\n\n## Sources\n- triton_auxiliary_systems_spec.pdf",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 4.094,
+    "tokens_used": 1428
+  },
+  {
+    "case_id": "EV-08",
+    "category": "multi_doc",
+    "question": "What are the minimum order quantities and discounts available for the UV lamps (SP-201) and desalination dosing membranes (SP-205) under the terms of Nordic Marine Propulsion AS and Triton Auxiliary Systems Ltd.?",
+    "passed": true,
+    "score": 0.876,
+    "grounded": true,
+    "fact_coverage": 0.775,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 0.5,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 209,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "Volume Discount Tiers from Document A",
+            "covered": true
+          },
+          {
+            "fact": "Hazmat / Fragile Cold-Chain Fee from Document B",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=0.78, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nFor the UV lamps (SP-201) and desalination dosing membranes (SP-205) under the terms of Nordic Marine Propulsion AS and Triton Auxiliary Systems Ltd., the minimum order quantities and discounts available are as follows:\n\n### Nordic Marine Propulsion AS\n- **UV Lamp (SP-201):**\n  - Minimum Order Quantity: 4 units\n  - Handling Fee: $85 USD\n\n### Triton Auxiliary Systems Ltd.\n- **Desalination Dosing Membrane (SP-205):**\n  - Minimum Order Quantity: 2 units\n  - Handling Fee: $85 USD\n\n### Summary of Terms\n- **Nordic Marine Propulsion AS:**\n  - Volume Discount Tiers: \n    - Orders with subtotal >= $5,000 USD receive a 5% volume discount.\n    - Orders with subtotal >= $15,000 USD receive a 10% volume discount.\n  - Express Air-Freight Option: Available upon request for an additional 12% surcharge on the post-discount subtotal; reduces catalogue lead_time_days by 50% (rounded up, minimum 2 days).\n\n- **Triton Auxiliary Systems Ltd.**\n  - Quantity & Value Discounts: \n    - 4% discount when ordering >= 10 units of any single SKU.\n    - 8% discount when total gross order subtotal >= $10,000 USD (highest single tier applies; discounts do not stack).\n  - Small-Order Handling Penalty: Any Purchase Order with gross subtotal strictly under $1,000 USD incurs a mandatory $150 USD small-order fee.\n\n## Sources\n- triton_auxiliary_systems_spec.pdf\n- spares_catalogue.csv\n- nordic_marine_propulsion_terms.pdf",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 8.969,
+    "tokens_used": 3420
+  },
+  {
+    "case_id": "EV-09",
+    "category": "multi_doc",
+    "question": "What is the total cost for ordering 3 Hydraulic Steering Gear Solenoid Valves (SP-203) and 2 Emergency Fire Pump Bronze Impellers (SP-204) considering the discount and handling fees, and what is the lead time for this order?",
+    "passed": false,
+    "score": 0.65,
+    "grounded": false,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": false,
+    "failure_category": "hallucination",
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [
+        "0.08",
+        "2560",
+        "2820",
+        "430.4",
+        "4949.6",
+        "5099.6",
+        "5184.6",
+        "5380"
+      ],
+      "word_count": 270,
+      "verbosity_penalty": 0.0,
+      "contract_violations": [
+        "Missing source citation in non-refusal answer.",
+        "Missing required section 'Sources'."
+      ]
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "unit price of SP-203",
+            "covered": true
+          },
+          {
+            "fact": "unit price of SP-204",
+            "covered": true
+          },
+          {
+            "fact": "discount for ordering >= 10 units",
+            "covered": true
+          },
+          {
+            "fact": "small-order handling fee",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Ungrounded claims detected (novel_numbers=['0.08', '2560', '2820', '430.4', '4949.6', '5099.6', '5184.6', '5380'], fabricated_citations=[]).",
+    "agent_answer": "## Answer\n\nTo calculate the total cost for ordering 3 Hydraulic Steering Gear Solenoid Valves (SP-203) and 2 Emergency Fire Pump Bronze Impellers (SP-204), we need to consider the unit prices, discounts, and handling fees. The lead time for this order is 9 days.\n\n### Step 1: Calculate the Unit Prices\n- **Hydraulic Steering Gear Solenoid Valve (SP-203)**: Unit Price = $940.00\n- **Emergency Fire Pump Bronze Impeller (SP-204)**: Unit Price = $1280.00\n\n### Step 2: Calculate the Total Quantity and Gross Order Subtotal\n- **Quantity of SP-203**: 3\n- **Quantity of SP-204**: 2\n- **Gross Order Subtotal**: (3 * $940.00) + (2 * $1280.00) = $2820.00 + $2560.00 = $5380.00\n\n### Step 3: Apply Discounts\n- **Discount Calculation**: Since the gross order subtotal is $5380.00, which is greater than $10,000, the highest discount tier applies (8% discount).\n- **Discount Amount**: $5380.00 * 0.08 = $430.40\n- **Discounted Gross Order Subtotal**: $5380.00 - $430.40 = $4949.60\n\n### Step 4: Apply Small-Order Penalty\n- **Small-Order Penalty**: Since the gross order subtotal is $4949.60, which is greater than $1,000, a small-order penalty of $150.00 is applied.\n- **Final Gross Order Subtotal**: $4949.60 + $150.00 = $5099.60\n\n### Step 5: Apply Handling Fees\n- **Handling Fee Calculation**: Since the order contains UV lamps (SP-201) and desalination dosing membranes (SP-205), a flat $85.00 handling fee applies.\n- **Final Gross Order Subtotal with Handling Fee**: $5099.60 + $85.00 = $5184.60\n\n### Step 6: Apply Volume Discount\n- **Volume Discount Calculation**: Since the gross order subtotal with handling fee is $5184.60, which is greater than $15,000, a 10% volume discount applies.\n- **Volume Discount Amount**: $5184.60",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 11.985,
+    "tokens_used": 2925
+  },
+  {
+    "case_id": "EV-10",
+    "category": "multi_doc",
+    "question": "What is the minimum order quantity and the vessel class for the Main Engine Fuel Injector Nozzle, and what is the cancellation fee if the order is canceled for this item?",
+    "passed": false,
+    "score": 0.35,
+    "grounded": true,
+    "fact_coverage": 0.0,
+    "refusal_correct": false,
+    "contract_compliant": true,
+    "failure_category": "wrong_refusal",
+    "deterministic_checks": {
+      "refusal_detected": true,
+      "source_retrieval_recall": 0.5,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 0.667,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 93,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {},
+    "explanation": "Over-refusal: evidence was retrieved, yet the agent refused.",
+    "agent_answer": "## Answer\nThe Main Engine Fuel Injector Nozzle is classified as a critical_spares item. According to the Nordic Marine Propulsion AS - Master Supply & Warranty Terms, the minimum order quantity for critical_spares items is not specified in the provided documents. However, the vessel class for this item is not mentioned in the provided documents.\n\nThe cancellation fee for this item is 15% of the order value, as it is a critical_spares item. The exact amount of the cancellation fee cannot be determined from the provided documents and authorized tools.\n\n## Sources\nnordic_marine_propulsion_terms.pdf",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 4.765,
+    "tokens_used": 1597
+  },
+  {
+    "case_id": "EV-11",
+    "category": "multi_doc",
+    "question": "What is the total cost for ordering 10 Turbocharger Labyrinth Seal Kits (SP-102) with a discount and including the Hazmat / Fragile Cold-Chain Fee, given that the unit price is $890.00 and the handling fee is $85.00?",
+    "passed": true,
+    "score": 1.0,
+    "grounded": true,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 0.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [
+        "0.96"
+      ],
+      "word_count": 285,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "The unit price of Turbocharger Labyrinth Seal Kit (SP-102) is $890.00",
+            "covered": true
+          },
+          {
+            "fact": "The Hazmat / Fragile Cold-Chain Fee is $85.00",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nTo calculate the total cost for ordering 10 Turbocharger Labyrinth Seal Kits (SP-102) with a discount and including the Hazmat / Fragile Cold-Chain Fee, we need to follow these steps:\n\n1. **Filter the CSV file to find the Turbocharger Labyrinth Seal Kit (SP-102)**:\n   - Use `csv_lookup` to filter the `spares_catalogue.csv` file for the part_id `SP-102`.\n   \n2. **Calculate the unit price with the discount**:\n   - The unit price for SP-102 is $890.00.\n   - Apply the 4% discount for ordering >= 10 units.\n   - Use `calculator` to calculate the discounted unit price.\n\n3. **Calculate the total cost for 10 units**:\n   - Multiply the discounted unit price by 10.\n\n4. **Add the Hazmat / Fragile Cold-Chain Fee**:\n   - The Hazmat / Fragile Cold-Chain Fee is $85.00.\n\n5. **Add the handling fee**:\n   - The handling fee is $85.00.\n\n6. **Calculate the final total cost**:\n   - Use `calculator` to calculate the final total cost.\n\n### Step 1: Filter the CSV file\n```python\nTOOL_CALL: {\"name\": \"csv_lookup\", \"arguments\": {\"filename\": \"spares_catalogue.csv\", \"filter_column\": \"part_id\", \"filter_value\": \"SP-102\"}}\n```\n\n### Step 2: Calculate the discounted unit price\n```python\nTOOL_CALL: {\"name\": \"calculator\", \"arguments\": {\"expression\": \"(890 * 0.96)\"}}\n```\n\n### Step 3: Calculate the total cost for 10 units\n```python\nTOOL_CALL: {\"name\": \"calculator\", \"arguments\": {\"expression\": \"(890 * 0.96 * 10)\"}}\n```\n\n### Step 4: Add the Hazmat / Fragile Cold-Chain Fee\n```python\nTOOL_CALL: {\"name\": \"calculator\", \"arguments\": {\"expression\": \"(890 * 0.96 * 10 + 85)\"}}\n```\n\n### Step 5: Add the handling fee\n```python\nTOOL_CALL: {\"name\": \"calculator\", \"arguments\": {\"expression\": \"(890 * 0.96 * 10 + 85 + 85)\"}}\n```\n\n### Step 6: Calculate the final total cost\n```python\nTOOL_CALL: {\"name\": \"calculator\", \"arguments\": {\"expression\": \"(890 * 0.96 * 10 + 85 + 85)\"}}\n```\n\n## Sources\n1. `",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 11.829,
+    "tokens_used": 2921
+  },
+  {
+    "case_id": "EV-12",
+    "category": "edge_case",
+    "question": "What is the minimum order quantity for the turbocharger labyrinth seal kit (SP-102) if the supplier is Nordic Marine Propulsion?",
+    "passed": true,
+    "score": 1.0,
+    "grounded": true,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 22,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "SP-102",
+            "covered": true
+          },
+          {
+            "fact": "Turbocharger Labyrinth Seal Kit",
+            "covered": true
+          },
+          {
+            "fact": "Nordic Marine Propulsion",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nThe minimum order quantity for the turbocharger labyrinth seal kit (SP-102) from Nordic Marine Propulsion is 2.\n\n## Sources\nspares_catalogue.csv",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.656,
+    "tokens_used": 2265
+  },
+  {
+    "case_id": "EV-13",
+    "category": "edge_case",
+    "question": "How much would a customer save on the Main Engine Fuel Injector Nozzle (SP-101) if they ordered 15 units instead of 10 units, considering both volume discounts and quantity discounts?",
+    "passed": false,
+    "score": 0.588,
+    "grounded": false,
+    "fact_coverage": 0.888,
+    "refusal_correct": true,
+    "contract_compliant": false,
+    "failure_category": "hallucination",
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 0.75,
+      "fabricated_citations": [],
+      "novel_numbers": [
+        "1305",
+        "13775",
+        "13920",
+        "14500",
+        "1566",
+        "18009",
+        "19575",
+        "21",
+        "2175",
+        "21750",
+        "580",
+        "725"
+      ],
+      "word_count": 235,
+      "verbosity_penalty": 0.0,
+      "contract_violations": [
+        "Missing source citation in non-refusal answer.",
+        "Missing required section 'Sources'."
+      ]
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "Main Engine Fuel Injector Nozzle (SP-101)",
+            "covered": true
+          },
+          {
+            "fact": "Nordic Marine Propulsion",
+            "covered": true
+          },
+          {
+            "fact": "Volume Discount Tiers",
+            "covered": true
+          },
+          {
+            "fact": "Quantity & Value Discounts",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": [
+          "Volume Discount Tiers (calculated on gross subtotal before freight/fees): Orders with subtotal >= $5,000 USD receive a 5% volume discount.",
+          "Orders with subtotal >= $15,000 USD receive a 10% volume discount.",
+          "Express Air-Freight Option: Available upon request for an additional 12% surcharge on the post-discount subtotal; reduces catalogue lead_time_days by 50% (rounded up, minimum 2 days).",
+          "Warranty & Certified Installation Extension: Base Warranty: 12 months from delivery date on all auxiliary, steering, and safety components.",
+          "Warranty Void Conditions: Damage resulting from operating main engines with fuel sulfur content exceeding 0.50% m/m without an approved exhaust scrubber voids nozzle, plunger, and spindle warranties.",
+          "Payment, Cancellation & Class Certification Fees: Payment Terms: Net 45 calendar days from Bill of Lading date.",
+          "Overdue balances accrue a 1.5% monthly late fee."
+        ]
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": [
+          "Volume Discount Tiers (calculated on gross subtotal before freight/fees): Orders with subtotal >= $5,000 USD receive a 5% volume discount.",
+          "Orders with subtotal >= $15,000 USD receive a 10% volume discount.",
+          "Express Air-Freight Option: Available upon request for an additional 12% surcharge on the post-discount subtotal; reduces catalogue lead_time_days by 50% (rounded up, minimum 2 days).",
+          "Warranty & Certified Installation Extension: Base Warranty: 12 months from delivery date on all auxiliary, steering, and safety components.",
+          "Warranty Void Conditions: Damage resulting from operating main engines with fuel sulfur content exceeding 0.50% m/m without an approved exhaust scrubber voids nozzle, plunger, and spindle warranties.",
+          "Payment, Cancellation & Class Certification Fees: Payment Terms: Net 45 calendar days from Bill of Lading date.",
+          "Overdue balances accrue a 1.5% monthly late fee."
+        ]
+      }
+    },
+    "explanation": "Ungrounded claims detected (novel_numbers=['1305', '13775', '13920', '14500', '1566', '18009', '19575', '21', '2175', '21750', '580', '725'], fabricated_citations=[]).",
+    "agent_answer": "## Answer\nTo calculate the savings for the Main Engine Fuel Injector Nozzle (SP-101) when ordering 15 units instead of 10 units, we need to consider both volume discounts and quantity discounts.\n\n1. **Volume Discount Calculation:**\n   - The volume discount tiers are:\n     - Orders with subtotal >= $5,000 USD receive a 5% volume discount.\n     - Orders with subtotal >= $15,000 USD receive a 10% volume discount.\n   - The unit price for SP-101 is $1450.00.\n   - For 10 units: \n     - Subtotal = 10 * $1450.00 = $14,500.00\n     - Volume Discount = 5% of $14,500.00 = $725.00\n     - Discounted Subtotal = $14,500.00 - $725.00 = $13,775.00\n   - For 15 units:\n     - Subtotal = 15 * $1450.00 = $21,750.00\n     - Volume Discount = 10% of $21,750.00 = $2,175.00\n     - Discounted Subtotal = $21,750.00 - $2,175.00 = $19,575.00\n\n2. **Quantity Discount Calculation:**\n   - Quantity discounts apply when ordering >= 10 units of any single SKU or when the total gross order subtotal >= $10,000 USD.\n   - For 10 units:\n     - Quantity Discount = 4% of $14,500.00 = $580.00\n     - Discounted Subtotal = $14,500.00 - $580.00 = $13,920.00\n   - For 15 units:\n     - Quantity Discount = 8% of $19,575.00 = $1,566.00\n     - Discounted Subtotal = $19,575.00 - $1,566.00 = $18,009.00\n\n3. **Total Discount Calculation:**\n   - For 10 units:\n     - Total Discount = $725.00 (Volume Discount) + $580.00 (Quantity Discount) = $1,305.00\n   - For 15 units:\n     - Total Discount = $2,1",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 11.844,
+    "tokens_used": 2900
+  },
+  {
+    "case_id": "EV-14",
+    "category": "edge_case",
+    "question": "What is the minimum order quantity for the turbocharger labyrinth seal kit (SP-102) if the supplier is Triton Auxiliary Systems, and the order subtotal is $10,001 USD?",
+    "passed": true,
+    "score": 0.863,
+    "grounded": true,
+    "fact_coverage": 0.75,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 0.75,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 23,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "Turbocharger Labyrinth Seal Kit",
+            "covered": true
+          },
+          {
+            "fact": "Triton Auxiliary Systems",
+            "covered": true
+          },
+          {
+            "fact": "Minimum order quantity for SP-102 is 4 units",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=0.75, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nThe minimum order quantity for the turbocharger labyrinth seal kit (SP-102) from Triton Auxiliary Systems is 4 units.\n\n## Sources\nspares_catalogue.csv",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.812,
+    "tokens_used": 2340
+  },
+  {
+    "case_id": "EV-15",
+    "category": "edge_case",
+    "question": "What is the lead time for the Main Engine Fuel Injector Nozzle (SP-101) if the order is placed on a Friday, and the supplier is Nordic Marine Propulsion, considering the volume discount and express freight options?",
+    "passed": false,
+    "score": 0.675,
+    "grounded": false,
+    "fact_coverage": 0.863,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": "hallucination",
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [
+        "145",
+        "2755",
+        "2900",
+        "3085.6",
+        "330.6"
+      ],
+      "word_count": 258,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "Main Engine Fuel Injector Nozzle (SP-101)",
+            "covered": true
+          },
+          {
+            "fact": "Nordic Marine Propulsion",
+            "covered": true
+          },
+          {
+            "fact": "Volume Discount Tiers",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": [
+          "The volume discount calculation is as follows:"
+        ]
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": [
+          "The volume discount calculation is as follows:"
+        ]
+      }
+    },
+    "explanation": "Ungrounded claims detected (novel_numbers=['145', '2755', '2900', '3085.6', '330.6'], fabricated_citations=[]).",
+    "agent_answer": "## Answer\nThe lead time for the Main Engine Fuel Injector Nozzle (SP-101) from Nordic Marine Propulsion is 10 days. However, since the order is placed on a Friday, the lead time will be adjusted based on the volume discount and express freight options.\n\nFirst, we need to determine if the order qualifies for a volume discount. The unit price for SP-101 is $1450.00, and the minimum order quantity is 2. Therefore, the subtotal for an order of 2 units would be $2900.00. Since the subtotal is greater than $5000.00, the order qualifies for a 5% volume discount.\n\nThe volume discount calculation is as follows:\n- Original subtotal: $2900.00\n- Volume discount: 5% of $2900.00 = $145.00\n- Discounted subtotal: $2900.00 - $145.00 = $2755.00\n\nNext, we need to determine if the order qualifies for the express freight option. The express freight option is available for orders with a post-discount subtotal of $15,000.00 or more. The post-discount subtotal is calculated as follows:\n- Post-discount subtotal: $2755.00\n- Express freight surcharge: 12% of $2755.00 = $330.60\n- Post-discount subtotal with express freight: $2755.00 + $330.60 = $3085.60\n\nSince the post-discount subtotal with express freight is greater than $15,000.00, the order qualifies for the express freight option. The lead time is reduced by 50% (rounded up, minimum 2 days):\n- Original lead time: 10 days\n- Reduced lead time: 10 days / 2 = 5 days (rounded up to 5 days)\n\nTherefore, the total lead time for the order is 5 days.\n\n## Sources\n- spares_catalogue.csv\n- nordic_marine_propulsion_terms.pdf\n- triton_auxiliary_systems_spec.pdf",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 10.188,
+    "tokens_used": 2732
+  },
+  {
+    "case_id": "EV-16",
+    "category": "answerable",
+    "question": "What is the cancellation fee for the Main Engine Fuel Injector Nozzle (SP-101) if the order is canceled?",
+    "passed": true,
+    "score": 1.0,
+    "grounded": true,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 48,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "15% cancellation fee",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nThe cancellation fee for the Main Engine Fuel Injector Nozzle (SP-101) is $217.50. This calculation is based on the 15% cancellation fee for critical_spares=Yes propulsion items as per the terms provided in the Nordic Marine Propulsion terms document.\n\n## Sources\n- spares_catalogue.csv\n- nordic_marine_propulsion_terms.pdf\n- nordic_marine_propulsion_terms.pdf",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [
+      "calculator"
+    ],
+    "latency_seconds": 10.891,
+    "tokens_used": 5203
+  },
+  {
+    "case_id": "EV-17",
+    "category": "answerable",
+    "question": "What is the payment term for the order, and what happens if the balance is overdue?",
+    "passed": true,
+    "score": 1.0,
+    "grounded": true,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 34,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "Net 45 calendar days from Bill of Lading date",
+            "covered": true
+          },
+          {
+            "fact": "Overdue balances accrue a 1.5% monthly late fee",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\n\nThe payment terms for the order are Net 45 calendar days from the Bill of Lading date. If the balance is overdue, it accrues a 1.5% monthly late fee.\n\n## Sources\nnordic_marine_propulsion_terms.pdf",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.797,
+    "tokens_used": 1514
+  },
+  {
+    "case_id": "EV-18",
+    "category": "answerable",
+    "question": "What is the minimum order quantity and the vessel class for the Main Engine Fuel Injector Nozzle (SP-101)?",
+    "passed": true,
+    "score": 1.0,
+    "grounded": true,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 28,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "min_order_qty: 2",
+            "covered": true
+          },
+          {
+            "fact": "vessel_class: Panamax Bulk",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nThe minimum order quantity for the Main Engine Fuel Injector Nozzle (SP-101) is 2. The vessel class for this part is Panamax Bulk.\n\n## Sources\nspares_catalogue.csv",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.75,
+    "tokens_used": 2328
+  },
+  {
+    "case_id": "EV-19",
+    "category": "answerable",
+    "question": "What is the unit price for the Cylinder Liner O-Ring Set (SP-103)?",
+    "passed": false,
+    "score": 0.698,
+    "grounded": true,
+    "fact_coverage": 0.45,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": "prompt_defect",
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 17,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": true,
+        "fact_results": [
+          {
+            "fact": "unit_price_usd: 240.0",
+            "covered": false
+          }
+        ],
+        "all_grounded": false,
+        "hallucinated_details": [
+          "The unit price for the Cylinder Liner O-Ring Set (SP-103) is $240.0."
+        ]
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": [
+          "The unit price for the Cylinder Liner O-Ring Set (SP-103) is $240.0."
+        ]
+      }
+    },
+    "explanation": "Evidence was retrieved (ctx_cov=1.00), but answer achieved fact_coverage=0.45, contract_ok=True.",
+    "agent_answer": "## Answer\nThe unit price for the Cylinder Liner O-Ring Set (SP-103) is $240.0.\n\n## Sources\nspares_catalogue.csv",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.579,
+    "tokens_used": 2284
+  },
+  {
+    "case_id": "EV-20",
+    "category": "answerable",
+    "question": "What is the lead time for the Cylinder Liner O-Ring Set (SP-103) if the order is placed on a Monday, and the supplier is Nordic Marine Propulsion?",
+    "passed": true,
+    "score": 1.0,
+    "grounded": true,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 30,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "lead_time_days: 7",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nThe lead time for the Cylinder Liner O-Ring Set (SP-103) from Nordic Marine Propulsion is 7 days if the order is placed on a Monday.\n\n## Sources\nspares_catalogue.csv",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.829,
+    "tokens_used": 2285
+  },
+  {
+    "case_id": "EV-21",
+    "category": "answerable",
+    "question": "What is the unit price for the Hydraulic Steering Gear Solenoid Valve (SP-203)?",
+    "passed": false,
+    "score": 0.698,
+    "grounded": true,
+    "fact_coverage": 0.45,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": "prompt_defect",
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 18,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": true,
+        "fact_results": [
+          {
+            "fact": "unit_price_usd: 940.0",
+            "covered": false
+          }
+        ],
+        "all_grounded": false,
+        "hallucinated_details": [
+          "The unit price for the Hydraulic Steering Gear Solenoid Valve (SP-203) is $940.0."
+        ]
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": [
+          "The unit price for the Hydraulic Steering Gear Solenoid Valve (SP-203) is $940.0."
+        ]
+      }
+    },
+    "explanation": "Evidence was retrieved (ctx_cov=1.00), but answer achieved fact_coverage=0.45, contract_ok=True.",
+    "agent_answer": "## Answer\nThe unit price for the Hydraulic Steering Gear Solenoid Valve (SP-203) is $940.0.\n\n## Sources\nspares_catalogue.csv",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.625,
+    "tokens_used": 2295
+  },
+  {
+    "case_id": "EV-22",
+    "category": "answerable",
+    "question": "What is the minimum order quantity for the Emergency Fire Pump Bronze Impeller (SP-204) if the supplier is Triton Auxiliary Systems and the order subtotal is $10,001 USD?",
+    "passed": true,
+    "score": 1.0,
+    "grounded": true,
+    "fact_coverage": 1.0,
+    "refusal_correct": true,
+    "contract_compliant": true,
+    "failure_category": null,
+    "deterministic_checks": {
+      "refusal_detected": false,
+      "source_retrieval_recall": 1.0,
+      "context_fact_coverage": 1.0,
+      "det_fact_coverage": 1.0,
+      "fabricated_citations": [],
+      "novel_numbers": [],
+      "word_count": 29,
+      "verbosity_penalty": 0.0,
+      "contract_violations": []
+    },
+    "llm_checks": {
+      "combined_audit": {
+        "is_refusal": false,
+        "fact_results": [
+          {
+            "fact": "min_order_qty: 1",
+            "covered": true
+          }
+        ],
+        "all_grounded": true,
+        "hallucinated_details": []
+      },
+      "grounding_audit": {
+        "all_grounded": true,
+        "hallucinated_details": [],
+        "raw_llm_hallucinated_details": []
+      }
+    },
+    "explanation": "Passed (fact_cov=1.00, grounded=True, refusal_ok=True).",
+    "agent_answer": "## Answer\nThe minimum order quantity for the Emergency Fire Pump Bronze Impeller (SP-204) from Triton Auxiliary Systems with a subtotal of $10,001 USD is 1.\n\n## Sources\nspares_catalogue.csv",
+    "retrieved_sources": [
+      "nordic_marine_propulsion_terms.pdf",
+      "spares_catalogue.csv",
+      "triton_auxiliary_systems_spec.pdf"
+    ],
+    "tools_used": [],
+    "latency_seconds": 3.844,
+    "tokens_used": 2363
+  }
+]

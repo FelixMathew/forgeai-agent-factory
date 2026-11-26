@@ -1,0 +1,180 @@
+{
+  "factory_scorecard": {
+    "iteration": 0,
+    "label": "forgeai_factory",
+    "total_cases": 22,
+    "passed_cases": 18,
+    "overall_pass_rate": 0.8182,
+    "mean_score": 0.8738,
+    "grounding_rate": 0.9545,
+    "refusal_accuracy": 0.9545,
+    "contract_compliance_rate": 1.0,
+    "category_pass_rates": {
+      "answerable": 0.786,
+      "multi_doc": 1.0,
+      "edge_case": 0.75
+    },
+    "failure_counts": {
+      "prompt_defect": 2,
+      "wrong_refusal": 1,
+      "hallucination": 1
+    },
+    "mean_latency_s": 5.531,
+    "tokens_used": 26724
+  },
+  "human_scorecard": {
+    "iteration": 0,
+    "label": "human_baseline",
+    "total_cases": 22,
+    "passed_cases": 12,
+    "overall_pass_rate": 0.5455,
+    "mean_score": 0.6683,
+    "grounding_rate": 1.0,
+    "refusal_accuracy": 0.5909,
+    "contract_compliance_rate": 0.8182,
+    "category_pass_rates": {
+      "answerable": 0.357,
+      "multi_doc": 1.0,
+      "edge_case": 0.75
+    },
+    "failure_counts": {
+      "wrong_refusal": 9,
+      "prompt_defect": 1
+    },
+    "mean_latency_s": 5.17,
+    "tokens_used": 21059
+  },
+  "factory_wins": [
+    {
+      "case_id": "EV-01",
+      "category": "answerable",
+      "question": "What is the maximum amount eligible post-probation staff can claim for an ergonomic chair, external monitor, or desk riser?",
+      "factory_score": 1.0,
+      "human_score": 0.9,
+      "why": "Factory passed=True (ok) vs Human passed=True (ok)"
+    },
+    {
+      "case_id": "EV-02",
+      "category": "answerable",
+      "question": "How many days per week can eligible post-probation shore staff work remotely, and on which days?",
+      "factory_score": 1.0,
+      "human_score": 0.9,
+      "why": "Factory passed=True (ok) vs Human passed=True (ok)"
+    },
+    {
+      "case_id": "EV-05",
+      "category": "answerable",
+      "question": "What is the per-diem cap for a full travel day in a Tier-1 port hub like Singapore?",
+      "factory_score": 0.45,
+      "human_score": 0.35,
+      "why": "Factory passed=False (prompt_defect) vs Human passed=False (wrong_refusal)"
+    },
+    {
+      "case_id": "EV-06",
+      "category": "answerable",
+      "question": "How much is the per-diem cap for international business travel in USD?",
+      "factory_score": 1.0,
+      "human_score": 0.35,
+      "why": "Factory passed=True (ok) vs Human passed=False (wrong_refusal)"
+    },
+    {
+      "case_id": "EV-07",
+      "category": "answerable",
+      "question": "How many working days of paid sick leave do Shore staff receive per year?",
+      "factory_score": 1.0,
+      "human_score": 0.9,
+      "why": "Factory passed=True (ok) vs Human passed=True (ok)"
+    },
+    {
+      "case_id": "EV-08",
+      "category": "answerable",
+      "question": "What is the notice period required for requests exceeding 3 consecutive days?",
+      "factory_score": 1.0,
+      "human_score": 0.35,
+      "why": "Factory passed=True (ok) vs Human passed=False (wrong_refusal)"
+    },
+    {
+      "case_id": "EV-09",
+      "category": "answerable",
+      "question": "What is the maximum daily accommodation cost for a shore staff in Tokyo?",
+      "factory_score": 0.45,
+      "human_score": 0.35,
+      "why": "Factory passed=False (prompt_defect) vs Human passed=False (wrong_refusal)"
+    },
+    {
+      "case_id": "EV-10",
+      "category": "answerable",
+      "question": "What is the daily reimbursement rate for private vehicle mileage for approved shore-port site visits?",
+      "factory_score": 1.0,
+      "human_score": 0.35,
+      "why": "Factory passed=True (ok) vs Human passed=False (wrong_refusal)"
+    },
+    {
+      "case_id": "EV-11",
+      "category": "multi_doc",
+      "question": "What are the annual leave accrual rules for shore staff, and how do they relate to the per-diem meal and incidental allowances for international business travel?",
+      "factory_score": 1.0,
+      "human_score": 0.876,
+      "why": "Factory passed=True (ok) vs Human passed=True (ok)"
+    },
+    {
+      "case_id": "EV-16",
+      "category": "edge_case",
+      "question": "How does the hybrid work policy affect core collaboration hours for shore staff?",
+      "factory_score": 1.0,
+      "human_score": 1.0,
+      "why": "Factory passed=True (ok) vs Human passed=True (ok)"
+    },
+    {
+      "case_id": "EV-19",
+      "category": "answerable",
+      "question": "What is the maximum number of days per week shore staff can work remotely after the probation period?",
+      "factory_score": 1.0,
+      "human_score": 0.35,
+      "why": "Factory passed=True (ok) vs Human passed=False (wrong_refusal)"
+    },
+    {
+      "case_id": "EV-20",
+      "category": "answerable",
+      "question": "On which days are shore staff required to be in-office for mandatory collaboration?",
+      "factory_score": 1.0,
+      "human_score": 0.45,
+      "why": "Factory passed=True (ok) vs Human passed=False (prompt_defect)"
+    },
+    {
+      "case_id": "EV-21",
+      "category": "answerable",
+      "question": "What is the consequence for losing or stealing a corporate laptop or mobile device?",
+      "factory_score": 1.0,
+      "human_score": 0.35,
+      "why": "Factory passed=True (ok) vs Human passed=False (wrong_refusal)"
+    },
+    {
+      "case_id": "EV-22",
+      "category": "answerable",
+      "question": "What is the maximum amount that must be declined or logged in the Compliance Register, and within what timeframe?",
+      "factory_score": 0.448,
+      "human_score": 0.35,
+      "why": "Factory passed=False (hallucination) vs Human passed=False (wrong_refusal)"
+    }
+  ],
+  "human_wins": [
+    {
+      "case_id": "EV-12",
+      "category": "multi_doc",
+      "question": "What are the eligibility criteria for the one-time WFH Ergonomic Stipend, and how does it relate to the core collaboration hours and working hours of shore staff?",
+      "factory_score": 0.876,
+      "human_score": 0.876,
+      "why": "Human passed=True (ok) vs Factory passed=True (ok)"
+    },
+    {
+      "case_id": "EV-17",
+      "category": "edge_case",
+      "question": "What are the core collaboration hours for shore staff, and how do they relate to the hybrid work policy?",
+      "factory_score": 1.0,
+      "human_score": 1.0,
+      "why": "Human passed=True (ok) vs Factory passed=True (ok)"
+    }
+  ],
+  "ties": 6
+}
