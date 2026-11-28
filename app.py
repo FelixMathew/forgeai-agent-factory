@@ -805,58 +805,63 @@ def _render_scorecard_report_tab(key_prefix: str = "rep") -> None:
     verdicts_path = rep_dir / "final_verdicts.json"
     report_path = rep_dir / "final_report.md"
 
-    if verdicts_path.exists():
-        v_raw = json.loads(verdicts_path.read_text(encoding="utf-8"))
-        v_models = [JudgeVerdict.model_validate(x) for x in v_raw]
-        delivered = compute_scorecard(0, "delivered", v_models)
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Final Pass Rate", f"{delivered.overall_pass_rate:.1%}", f"{delivered.passed_cases}/{delivered.total_cases} passed")
-        m2.metric("Mean Composite Score", f"{delivered.mean_score:.3f}")
-        m3.metric("Grounding Rate", f"{delivered.grounding_rate:.1%}")
-        m4.metric("Refusal Accuracy", f"{delivered.refusal_accuracy:.1%}")
-    elif sc_path.exists():
-        sc_data = json.loads(sc_path.read_text(encoding="utf-8"))
-        latest = sc_data[-1]
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Final Pass Rate", f"{latest['overall_pass_rate']:.1%}", f"{latest['passed_cases']}/{latest['total_cases']} passed")
-        m2.metric("Mean Composite Score", f"{latest['mean_score']:.3f}")
-        m3.metric("Grounding Rate", f"{latest['grounding_rate']:.1%}")
-        m4.metric("Refusal Accuracy", f"{latest['refusal_accuracy']:.1%}")
+    try:
+        if verdicts_path.exists():
+            v_raw = json.loads(verdicts_path.read_text(encoding="utf-8"))
+            v_models = [JudgeVerdict.model_validate(x) for x in v_raw]
+            delivered = compute_scorecard(0, "delivered", v_models)
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Final Pass Rate", f"{delivered.overall_pass_rate:.1%}", f"{delivered.passed_cases}/{delivered.total_cases} passed")
+            m2.metric("Mean Composite Score", f"{delivered.mean_score:.3f}")
+            m3.metric("Grounding Rate", f"{delivered.grounding_rate:.1%}")
+            m4.metric("Refusal Accuracy", f"{delivered.refusal_accuracy:.1%}")
+        elif sc_path.exists():
+            sc_data = json.loads(sc_path.read_text(encoding="utf-8"))
+            if sc_data:
+                latest = sc_data[-1]
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("Final Pass Rate", f"{latest['overall_pass_rate']:.1%}", f"{latest['passed_cases']}/{latest['total_cases']} passed")
+                m2.metric("Mean Composite Score", f"{latest['mean_score']:.3f}")
+                m3.metric("Grounding Rate", f"{latest['grounding_rate']:.1%}")
+                m4.metric("Refusal Accuracy", f"{latest['refusal_accuracy']:.1%}")
 
-    if sc_path.exists():
-        sc_data = json.loads(sc_path.read_text(encoding="utf-8"))
-        df_sc = pd.DataFrame(sc_data)
-        with st.container(border=True):
-            st.subheader("Per-Iteration Improvement Trajectory")
-            chart_df = df_sc[
-                ["label", "overall_pass_rate", "mean_score", "grounding_rate", "refusal_accuracy"]
-            ].set_index("label")
-            st.line_chart(chart_df)
-            st.dataframe(df_sc, width="stretch")
+        if sc_path.exists():
+            sc_data = json.loads(sc_path.read_text(encoding="utf-8"))
+            if sc_data:
+                df_sc = pd.DataFrame(sc_data)
+                with st.container(border=True):
+                    st.subheader("Per-Iteration Improvement Trajectory")
+                    chart_cols = ["label", "overall_pass_rate", "mean_score", "grounding_rate", "refusal_accuracy"]
+                    if all(c in df_sc.columns for c in chart_cols):
+                        st.line_chart(df_sc[chart_cols].set_index("label"))
+                    st.dataframe(df_sc, width="stretch")
 
-    if verdicts_path.exists():
-        v_data = json.loads(verdicts_path.read_text(encoding="utf-8"))
-        with st.container(border=True):
-            st.subheader("Per-Case Eval Inspector")
-            df_v = pd.DataFrame(
-                [
-                    {
-                        "Case ID": v["case_id"],
-                        "Category": v["category"],
-                        "Passed": v["passed"],
-                        "Score": v["score"],
-                        "Failure Category": v["failure_category"] or "—",
-                        "Question": v["question"],
-                        "Explanation": v["explanation"],
-                    }
-                    for v in v_data
-                ]
-            )
-            st.dataframe(df_v, width="stretch")
+        if verdicts_path.exists():
+            v_data = json.loads(verdicts_path.read_text(encoding="utf-8"))
+            if v_data:
+                with st.container(border=True):
+                    st.subheader("Per-Case Eval Inspector")
+                    df_v = pd.DataFrame(
+                        [
+                            {
+                                "Case ID": v["case_id"],
+                                "Category": v["category"],
+                                "Passed": v["passed"],
+                                "Score": v["score"],
+                                "Failure Category": v.get("failure_category") or "—",
+                                "Question": v["question"],
+                                "Explanation": v["explanation"],
+                            }
+                            for v in v_data
+                        ]
+                    )
+                    st.dataframe(df_v, width="stretch")
 
-    if report_path.exists():
-        with st.expander("Full Honest Quality Report (Markdown)", expanded=True):
-            st.markdown(report_path.read_text(encoding="utf-8"))
+        if report_path.exists():
+            with st.expander("Full Honest Quality Report (Markdown)", expanded=True):
+                st.markdown(report_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        st.error(f"Could not parse run artifacts cleanly: {exc}")
 
 
 def _render_regression_lab_tab(llm_cfg: LLMConfig, use_llm_judge: bool) -> None:
@@ -889,8 +894,13 @@ def _render_regression_lab_tab(llm_cfg: LLMConfig, use_llm_judge: bool) -> None:
             human_def_file = st.file_uploader(
                 "Upload Human Baseline agent_definition.json", type=["json"], key="hum_up"
             )
-            if st.button("Run Head-to-Head Baseline Eval", key="btn_baseline_eval") and human_def_file:
-                if len(human_def_file.getvalue()) > MAX_UPLOAD_BYTES:
+            if st.button("Run Head-to-Head Baseline Eval", key="btn_baseline_eval"):
+                ok_cfg, cfg_err = llm_cfg.validate()
+                if not ok_cfg:
+                    st.error(f"Invalid LLM configuration: {cfg_err}")
+                elif not human_def_file:
+                    st.warning("Please upload a human baseline agent_definition.json file first.")
+                elif len(human_def_file.getvalue()) > MAX_UPLOAD_BYTES:
                     st.error("Human baseline JSON exceeds the 25 MB upload limit.")
                 else:
                     try:
@@ -931,22 +941,28 @@ def _render_regression_lab_tab(llm_cfg: LLMConfig, use_llm_judge: bool) -> None:
                 accept_multiple_files=True,
                 key="reg_files",
             )
-            if st.button("Run Regression Suite", key="btn_run_regress") and mod_files:
-                oversized_reg = [mf.name for mf in mod_files if len(mf.getvalue()) > MAX_UPLOAD_BYTES]
-                if oversized_reg:
-                    st.error(f"File(s) exceed the 25 MB limit: {', '.join(oversized_reg)}")
+            if st.button("Run Regression Suite", key="btn_run_regress"):
+                ok_cfg, cfg_err = llm_cfg.validate()
+                if not ok_cfg:
+                    st.error(f"Invalid LLM configuration: {cfg_err}")
+                elif not mod_files:
+                    st.warning("Please upload at least one updated document first.")
                 else:
-                    try:
-                        reg_docs_dir = DEFAULT_RUNS_DIR / f"reg_{int(time.time())}" / "docs"
-                        reg_docs_dir.mkdir(parents=True, exist_ok=True)
-                        for mf in mod_files:
-                            (reg_docs_dir / _safe_upload_name(mf.name)).write_bytes(mf.getvalue())
-                        llm = LLMClient(config=llm_cfg)
-                        with st.spinner("Re-indexing updated corpus & running saved eval set..."):
-                            rep = run_regression_check(reg_art, reg_docs_dir, llm=llm, use_llm_judge=use_llm_judge)
-                        st.markdown(render_regression_md(rep))
-                    except Exception as exc:
-                        st.error(f"Regression run failed: {exc}")
+                    oversized_reg = [mf.name for mf in mod_files if len(mf.getvalue()) > MAX_UPLOAD_BYTES]
+                    if oversized_reg:
+                        st.error(f"File(s) exceed the 25 MB limit: {', '.join(oversized_reg)}")
+                    else:
+                        try:
+                            reg_docs_dir = DEFAULT_RUNS_DIR / f"reg_{int(time.time())}" / "docs"
+                            reg_docs_dir.mkdir(parents=True, exist_ok=True)
+                            for mf in mod_files:
+                                (reg_docs_dir / _safe_upload_name(mf.name)).write_bytes(mf.getvalue())
+                            llm = LLMClient(config=llm_cfg)
+                            with st.spinner("Re-indexing updated corpus & running saved eval set..."):
+                                rep = run_regression_check(reg_art, reg_docs_dir, llm=llm, use_llm_judge=use_llm_judge)
+                            st.markdown(render_regression_md(rep))
+                        except Exception as exc:
+                            st.error(f"Regression run failed: {exc}")
 
 
 def _render_runs_history_view() -> None:
@@ -962,26 +978,39 @@ def _render_runs_history_view() -> None:
 
     rows = []
     for d in art_dirs:
-        agent_def = AgentDefinition.model_validate_json((d / "agent_definition.json").read_text(encoding="utf-8"))
-        pass_str = "—"
-        score_str = "—"
-        vp = d / "final_verdicts.json"
-        if vp.exists():
-            vs = [JudgeVerdict.model_validate(x) for x in json.loads(vp.read_text(encoding="utf-8"))]
-            sc = compute_scorecard(0, "delivered", vs)
-            pass_str = f"{sc.overall_pass_rate:.1%} ({sc.passed_cases}/{sc.total_cases})"
-            score_str = f"{sc.mean_score:.3f}"
-        rows.append(
-            {
-                "Run": d.parent.name,
-                "Agent Name": agent_def.name,
-                "Version": f"v{agent_def.version}",
-                "Tools": ", ".join(agent_def.tools) or "None (Pure RAG)",
-                "Pass Rate": pass_str,
-                "Mean Score": score_str,
-                "Path": str(d),
-            }
-        )
+        try:
+            agent_def = AgentDefinition.model_validate_json((d / "agent_definition.json").read_text(encoding="utf-8"))
+            pass_str = "—"
+            score_str = "—"
+            vp = d / "final_verdicts.json"
+            if vp.exists():
+                vs = [JudgeVerdict.model_validate(x) for x in json.loads(vp.read_text(encoding="utf-8"))]
+                sc = compute_scorecard(0, "delivered", vs)
+                pass_str = f"{sc.overall_pass_rate:.1%} ({sc.passed_cases}/{sc.total_cases})"
+                score_str = f"{sc.mean_score:.3f}"
+            rows.append(
+                {
+                    "Run": d.parent.name,
+                    "Agent Name": agent_def.name,
+                    "Version": f"v{agent_def.version}",
+                    "Tools": ", ".join(agent_def.tools) or "None (Pure RAG)",
+                    "Pass Rate": pass_str,
+                    "Mean Score": score_str,
+                    "Path": str(d),
+                }
+            )
+        except Exception as exc:
+            rows.append(
+                {
+                    "Run": d.parent.name,
+                    "Agent Name": f"Unreadable ({type(exc).__name__})",
+                    "Version": "—",
+                    "Tools": "—",
+                    "Pass Rate": "—",
+                    "Mean Score": "—",
+                    "Path": str(d),
+                }
+            )
 
     with st.container(border=True):
         st.dataframe(pd.DataFrame(rows), width="stretch")

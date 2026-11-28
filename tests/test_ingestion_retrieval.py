@@ -49,3 +49,35 @@ def test_corrupt_pdf_empty_csv_and_latin1_csv_handled_gracefully(tmp_path: Path)
     assert "corrupt.pdf" not in loaded_names
     assert any("corrupt.pdf" in w for w in inv.warnings)
     assert any("empty.csv" in w for w in inv.warnings)
+
+
+def test_eval_generator_enforces_minimum_case_count_on_tiny_corpus(tmp_path: Path) -> None:
+    from forgeai.config import LLMConfig
+    from forgeai.llm.client import LLMClient, LLMResponse
+    from forgeai.pipeline.eval_generator import generate_eval_set
+    from forgeai.schemas.models import AgentDefinition, GroundabilityReport, RequirementsDoc
+
+    (tmp_path / "leave.txt").write_text(
+        "Shore staff accrue 24 annual leave days per year and may carry over 5 days until March 31.",
+        encoding="utf-8",
+    )
+    inv, docs = inspect_and_load_corpus(tmp_path)
+
+    class _SparseEvalLLM(LLMClient):
+        def __init__(self) -> None:
+            super().__init__(LLMConfig())
+
+        def chat(self, messages, **kwargs) -> LLMResponse:  # type: ignore[override]
+            return LLMResponse(text='{"cases": [{"question": "How many annual leave days apply?", "expected_key_facts": ["24 annual leave days"]}]}')
+
+    req = RequirementsDoc(
+        brief="Answer HR leave rules.",
+        scope="Leave policy",
+        audience="Shore staff",
+        tone="Concise",
+        groundability=GroundabilityReport(status="GROUNDABLE", summary="ok"),
+    )
+    agent_def = AgentDefinition(agent_id="min-ev", name="MinEval", brief="Leave", system_prompt="Cite leave.txt")
+    cases = generate_eval_set(_SparseEvalLLM(), req, agent_def, inv, docs, total_cases=22)
+    assert len(cases) == 22
+    assert len({c.case_id for c in cases}) == 22

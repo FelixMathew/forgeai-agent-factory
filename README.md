@@ -96,6 +96,7 @@ flowchart LR
 python -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt
+pip install --no-deps -e .   # optional: installs the `forgeai` CLI globally inside the venv
 ```
 
 ### Start Local Ollama (or Configure OpenAI-Compatible Endpoint)

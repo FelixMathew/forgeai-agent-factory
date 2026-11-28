@@ -190,10 +190,16 @@ class AgentRunner:
             if contract.required_sections
             else "`## Answer`, `## Sources`"
         )
+        retrieved_names = sorted({rc.chunk.source_file for rc in retrieved})
+        sources_hint = (
+            f" Valid retrieved filenames you may cite verbatim: {retrieved_names}."
+            if retrieved_names
+            else ""
+        )
         contract_instructions = (
             f"Output Contract:\n"
             f"- Format: {contract.format}; include clear headings {sections_hint}.\n"
-            f"- Cite exact document filenames (e.g. `filename.pdf` or `filename.csv`) for every factual claim.\n"
+            f"- In `## Sources`, cite exact document filenames (e.g. `filename.pdf` or `filename.csv`) from the retrieved excerpts.{sources_hint}\n"
             f"- Keep response concise (under {contract.max_words} words).\n"
             f"- ONLY if the retrieved documents and authorized tools do NOT contain the answer or the topic is out-of-scope, "
             f"refuse clearly starting with: \"{contract.refusal_phrase}\"\n"
@@ -217,8 +223,9 @@ class AgentRunner:
         tool_reminder = ""
         if self.agent_def.tools:
             tool_reminder = (
-                f" Authorized tools available: {self.agent_def.tools}. "
-                "If any arithmetic/discount/total calculation or CSV filtering is needed, emit TOOL_CALL first instead of calculating mentally."
+                f"\nIMPORTANT TOOL RULE (Authorized tools: {self.agent_def.tools}): "
+                "If this question requires looking up/filtering/aggregating CSV rows or computing totals/discounts/math/dates/weather, "
+                'respond FIRST with ONLY `TOOL_CALL: {"name": "<tool>", "arguments": {...}}` instead of writing `## Answer` yet.'
             )
 
         messages.append(
