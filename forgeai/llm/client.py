@@ -79,6 +79,9 @@ class LLMClient:
 
     def health_check(self) -> tuple[bool, str]:
         """Check whether the configured LLM provider is reachable and has the target model."""
+        valid, err_msg = self.config.validate()
+        if not valid:
+            return False, err_msg
         base = self.config.base_url.rstrip("/")
         try:
             with httpx.Client(timeout=8.0) as client:
@@ -114,6 +117,9 @@ class LLMClient:
         json_mode: bool = False,
         enforce_budget: bool = True,
     ) -> LLMResponse:
+        valid, err_msg = self.config.validate()
+        if not valid:
+            raise ValueError(f"Invalid LLM configuration: {err_msg}")
         if enforce_budget:
             self.check_budget()
 
@@ -132,12 +138,20 @@ class LLMClient:
                 return resp
             except BudgetExceededError:
                 raise
+            except httpx.HTTPStatusError as exc:
+                last_err = exc
+                status_code = exc.response.status_code if exc.response is not None else 500
+                # Fail fast on non-transient client errors (auth, bad model/endpoint)
+                if 400 <= status_code < 500 and status_code not in {408, 429}:
+                    break
+                if attempt < self.config.max_retries:
+                    time.sleep(1.0 * (attempt + 1))
             except Exception as exc:
                 last_err = exc
                 if attempt < self.config.max_retries:
                     time.sleep(1.0 * (attempt + 1))
 
-        raise RuntimeError(f"LLM call failed after retries ({self.config.provider}/{target_model}): {last_err}")
+        raise RuntimeError(f"LLM call failed ({self.config.provider}/{target_model}): {last_err}")
 
     def _call_ollama(
         self,

@@ -26,6 +26,7 @@ class CorpusInventory(BaseModel):
     documents: list[DocumentMeta] = Field(default_factory=list)
     file_types: dict[str, int] = Field(default_factory=dict)
     csv_schemas: dict[str, list[str]] = Field(default_factory=dict)
+    warnings: list[str] = Field(default_factory=list)
 
 
 class ClarifyingQA(BaseModel):

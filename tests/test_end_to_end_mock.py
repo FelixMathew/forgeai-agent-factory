@@ -11,6 +11,7 @@ from forgeai.pipeline.baseline import compare_factory_vs_human
 from forgeai.pipeline.orchestrator import run_factory
 from forgeai.pipeline.regression import run_regression_check
 from forgeai.runtime.agent_runner import AgentRunner
+from forgeai.schemas.models import BudgetState
 
 
 class _OfflineMockLLM(LLMClient):
@@ -21,6 +22,13 @@ class _OfflineMockLLM(LLMClient):
         self.call_idx = 0
 
     def chat(self, messages, **kwargs) -> LLMResponse:  # type: ignore[override]
+        if kwargs.get("enforce_budget", True):
+            self.check_budget()
+        resp = self._respond(messages)
+        self._record_usage(resp)
+        return resp
+
+    def _respond(self, messages) -> LLMResponse:
         self.call_idx += 1
         sys_txt = messages[0]["content"]
         user_txt = messages[-1]["content"]
@@ -329,3 +337,128 @@ def test_full_factory_runner_baseline_and_regression(tmp_path: Path) -> None:
     assert reg.delta_pass_rate < 0
     assert len(reg.broken_cases) > 0
     assert (out_dir / "regression_report.md").exists()
+
+
+def test_interactive_intake_checkpoint_and_budget_stop(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "leave.txt").write_text(
+        "Annual leave entitlement for shore staff is 24 working days per year. Sick leave is 12 days.",
+        encoding="utf-8",
+    )
+    (docs / "travel.txt").write_text(
+        "Domestic travel per-diem is $65 per day and international per-diem is $95 per day. Zero per-diem is paid on personal leave days attached to a trip.",
+        encoding="utf-8",
+    )
+
+    asked: list[str] = []
+    checkpoint_seen: list[str] = []
+
+    def _ask(idx: int, question: str, default_ans: str) -> str:
+        asked.append(question)
+        return "Shore staff only; strict adherence" if idx == 1 else ""
+
+    def _checkpoint(req):
+        checkpoint_seen.append(req.scope)
+        req.scope = req.scope + " [Human Reviewed]"
+        req.human_checkpoint_status = "edited"
+        return req
+
+    out_dir = tmp_path / "interactive_artifacts"
+    llm = _OfflineMockLLM()
+    budget_cfg = FactoryBudgetConfig(
+        max_tokens=50000,
+        max_seconds=120,
+        max_iterations=3,
+        num_eval_cases=20,
+        tournament_enabled=False,
+    )
+    res = run_factory(
+        brief="I need an HR policy assistant covering annual leave and travel per-diem rules.",
+        docs_dir=docs,
+        output_dir=out_dir,
+        budget_config=budget_cfg,
+        llm_client=llm,
+        unattended=False,
+        use_llm_judge=False,
+        ask_fn=_ask,
+        checkpoint_fn=_checkpoint,
+    )
+    assert len(asked) >= 1
+    assert len(checkpoint_seen) == 1
+    assert res.requirements.human_checkpoint_status == "edited"
+    assert "[Human Reviewed]" in res.requirements.scope
+    assert res.budget is not None
+    assert res.budget.tokens_used > 0
+    assert res.budget.llm_calls > 0
+    assert (out_dir / "final_report.md").exists()
+
+    # Verify optimizer <12% remaining budget guard stops cleanly before starting iteration 1
+    from forgeai.pipeline.optimizer import run_critic_optimizer
+    from forgeai.schemas.models import EvalCase
+
+    low_budget_llm = _OfflineMockLLM()
+    low_budget_cfg = FactoryBudgetConfig(max_tokens=1950, max_seconds=120, max_iterations=3, tournament_enabled=False)
+    low_budget_llm.budget = BudgetState(max_tokens=1950, max_seconds=120.0)
+    failing_evals = [
+        EvalCase(
+            case_id=f"EV-F{i}",
+            category="answerable",
+            question="How many annual leave days do staff get?",
+            expected_source_documents=["leave.txt"],
+            expected_key_facts=["UNMATCHED_FACT_999"],
+        )
+        for i in range(1, 21)
+    ]
+    _, sc_list, _, _ = run_critic_optimizer(low_budget_llm, res.agent_def, failing_evals, low_budget_cfg, use_llm_judge=False)  # type: ignore[arg-type]
+    assert low_budget_llm.budget.stopped_reason is not None
+    assert "budget" in low_budget_llm.budget.stopped_reason.lower()
+    assert len(sc_list) == 1
+
+
+def test_llm_client_fails_fast_on_401_and_retries_on_503(monkeypatch) -> None:
+    import httpx
+    from forgeai.llm import client as client_mod
+
+    attempts = {"count": 0}
+
+    class _MockHTTPClient:
+        def __init__(self, *args, **kwargs) -> None:
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args) -> None:
+            return None
+
+        def post(self, url: str, headers=None, json=None):
+            attempts["count"] += 1
+            req = httpx.Request("POST", url)
+            if "fail401" in (json or {}).get("model", ""):
+                resp = httpx.Response(401, request=req, text="Unauthorized")
+                raise httpx.HTTPStatusError("401", request=req, response=resp)
+            if attempts["count"] == 1:
+                resp = httpx.Response(503, request=req, text="Unavailable")
+                raise httpx.HTTPStatusError("503", request=req, response=resp)
+            return httpx.Response(
+                200,
+                request=req,
+                json={"choices": [{"message": {"content": "Recovered"}}], "usage": {"prompt_tokens": 5, "completion_tokens": 5, "total_tokens": 10}},
+            )
+
+    monkeypatch.setattr(client_mod.httpx, "Client", _MockHTTPClient)
+    monkeypatch.setattr(client_mod.time, "sleep", lambda _s: None)
+
+    c_auth = LLMClient(LLMConfig(provider="openai_compatible", base_url="https://api.example.com/v1", model="fail401", api_key="secret", max_retries=2))
+    try:
+        c_auth.chat([{"role": "user", "content": "hi"}])
+        assert False, "Expected RuntimeError on 401"
+    except RuntimeError:
+        assert attempts["count"] == 1
+
+    attempts["count"] = 0
+    c_retry = LLMClient(LLMConfig(provider="openai_compatible", base_url="https://api.example.com/v1", model="ok-model", api_key="secret", max_retries=2))
+    resp = c_retry.chat([{"role": "user", "content": "hi"}])
+    assert resp.text == "Recovered"
+    assert attempts["count"] == 2

@@ -34,3 +34,18 @@ def test_ingestion_and_hybrid_retrieval(tmp_path: Path) -> None:
     # Out-of-scope query should score near zero and be filtered by score_threshold
     oos_hits = retriever.retrieve("Quantum entanglement superconducting qubits")
     assert oos_hits == []
+
+
+def test_corrupt_pdf_empty_csv_and_latin1_csv_handled_gracefully(tmp_path: Path) -> None:
+    (tmp_path / "corrupt.pdf").write_bytes(b"%PDF-1.4\ncorrupted bytes")
+    (tmp_path / "empty.csv").write_bytes(b"")
+    (tmp_path / "latin1.csv").write_bytes("part,city\nSP-1,M\xfcnchen\n".encode("latin-1"))
+    (tmp_path / "leave.txt").write_text("Annual leave is 24 working days per year.", encoding="utf-8")
+
+    inv, docs = inspect_and_load_corpus(tmp_path)
+    loaded_names = {d.meta.filename for d in docs}
+    assert "leave.txt" in loaded_names
+    assert "latin1.csv" in loaded_names
+    assert "corrupt.pdf" not in loaded_names
+    assert any("corrupt.pdf" in w for w in inv.warnings)
+    assert any("empty.csv" in w for w in inv.warnings)

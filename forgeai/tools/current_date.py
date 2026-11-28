@@ -8,9 +8,15 @@ from typing import Any
 
 def run_current_date(offset_days: int = 0) -> dict[str, Any]:
     """Return current UTC/local date and optional target date with day offset."""
+    try:
+        offset = int(offset_days if offset_days is not None else 0)
+    except (TypeError, ValueError):
+        return {"ok": False, "error": f"Invalid offset_days '{offset_days}'; expected an integer."}
+    if abs(offset) > 36500:
+        return {"ok": False, "error": f"offset_days '{offset}' exceeds safe range (-36500..36500)."}
+
     now_local = datetime.now()
     now_utc = datetime.now(timezone.utc)
-    offset = int(offset_days or 0)
     target = now_local.date() + timedelta(days=offset)
     return {
         "ok": True,

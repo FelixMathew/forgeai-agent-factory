@@ -140,19 +140,23 @@ def build_agent(
 
     console.print(Panel(f"[bold]Brief:[/bold] {brief_text}\n[bold]Docs:[/bold] {docs}\n[bold]Model:[/bold] {llm_cfg.model} ({llm_cfg.provider})", title="ForgeAI Autonomous Factory"))
 
-    result = run_factory(
-        brief=brief_text,
-        docs_dir=docs,
-        output_dir=output_dir,
-        llm_config=llm_cfg,
-        budget_config=budget_cfg,
-        unattended=unattended,
-        strict_groundability=strict_groundability,
-        use_llm_judge=not no_llm_judge,
-        ask_fn=None if unattended else _interactive_ask,
-        checkpoint_fn=None if unattended else _interactive_checkpoint,
-        progress_cb=lambda m: console.print(f"[cyan]->[/cyan] {m}"),
-    )
+    try:
+        result = run_factory(
+            brief=brief_text,
+            docs_dir=docs,
+            output_dir=output_dir,
+            llm_config=llm_cfg,
+            budget_config=budget_cfg,
+            unattended=unattended,
+            strict_groundability=strict_guard,
+            use_llm_judge=not no_llm_judge,
+            ask_fn=None if unattended else _interactive_ask,
+            checkpoint_fn=None if unattended else _interactive_checkpoint,
+            progress_cb=lambda m: console.print(f"[cyan]->[/cyan] {m}"),
+        )
+    except Exception as exc:
+        console.print(f"[bold red]Build failed:[/bold red] {exc}")
+        raise typer.Exit(code=1)
 
     if result.blocked_by_groundability:
         console.print(
@@ -194,10 +198,18 @@ def chat_agent(
 ) -> None:
     """Generic runnable chat CLI that loads any produced agent_definition.json."""
     llm_cfg = _build_llm_config(provider, model, None, base_url, api_key)
+    ok_cfg, cfg_err = llm_cfg.validate()
+    if not ok_cfg:
+        console.print(f"[bold red]Invalid LLM config:[/bold red] {cfg_err}")
+        raise typer.Exit(code=1)
     # Interactive chat sessions are multi-turn user dialogues, not factory build runs
     chat_budget = BudgetState(max_tokens=10_000_000, max_seconds=86_400.0)
     llm = LLMClient(llm_cfg, budget=chat_budget)
-    runner = AgentRunner.from_definition_file(definition, llm=llm, docs_dir=docs)
+    try:
+        runner = AgentRunner.from_definition_file(definition, llm=llm, docs_dir=docs)
+    except Exception as exc:
+        console.print(f"[bold red]Failed to load agent:[/bold red] {exc}")
+        raise typer.Exit(code=1)
 
     console.print(
         Panel(
@@ -216,7 +228,11 @@ def chat_agent(
             break
         if q.strip().lower() in {"exit", "quit", "q"}:
             break
-        resp = runner.run_turn(q, chat_history=history)
+        try:
+            resp = runner.run_turn(q, chat_history=history)
+        except Exception as exc:
+            console.print(f"[bold red]Chat error:[/bold red] {exc}")
+            continue
         history.append({"role": "user", "content": q})
         history.append({"role": "assistant", "content": resp.answer})
         console.print(Panel(resp.answer, title=f"Agent (citations={resp.citations}, refused={resp.refused}, {resp.latency_seconds:.2f}s)"))
@@ -241,10 +257,18 @@ def cli_eval(
     from forgeai.schemas.models import EvalCase
 
     llm_cfg = _build_llm_config(provider, model, None, base_url, api_key)
+    ok_cfg, cfg_err = llm_cfg.validate()
+    if not ok_cfg:
+        console.print(f"[bold red]Invalid LLM config:[/bold red] {cfg_err}")
+        raise typer.Exit(code=1)
     llm = LLMClient(llm_cfg)
-    runner = AgentRunner.from_definition_file(definition, llm=llm, docs_dir=docs)
-    cases = [EvalCase.model_validate(x) for x in json.loads(eval_set.read_text(encoding="utf-8"))]
-    verdicts = evaluate_agent(runner, cases, llm=llm, use_llm_judge=not no_llm_judge)
+    try:
+        runner = AgentRunner.from_definition_file(definition, llm=llm, docs_dir=docs)
+        cases = [EvalCase.model_validate(x) for x in json.loads(eval_set.read_text(encoding="utf-8"))]
+        verdicts = evaluate_agent(runner, cases, llm=llm, use_llm_judge=not no_llm_judge)
+    except Exception as exc:
+        console.print(f"[bold red]Evaluation failed:[/bold red] {exc}")
+        raise typer.Exit(code=1)
     sc = compute_scorecard(0, "standalone_eval", verdicts)
     console.print(
         f"[bold]Pass Rate:[/bold] {sc.overall_pass_rate:.1%} ({sc.passed_cases}/{sc.total_cases}) | "
@@ -269,8 +293,16 @@ def cli_compare_baseline(
 ) -> None:
     """Compare ForgeAI's generated agent against a hand-written baseline on identical evals."""
     llm_cfg = _build_llm_config(provider, model, None, base_url, api_key)
+    ok_cfg, cfg_err = llm_cfg.validate()
+    if not ok_cfg:
+        console.print(f"[bold red]Invalid LLM config:[/bold red] {cfg_err}")
+        raise typer.Exit(code=1)
     llm = LLMClient(llm_cfg)
-    res = compare_factory_vs_human(artifacts, human_def, llm=llm, docs_dir=docs)
+    try:
+        res = compare_factory_vs_human(artifacts, human_def, llm=llm, docs_dir=docs)
+    except Exception as exc:
+        console.print(f"[bold red]Baseline comparison failed:[/bold red] {exc}")
+        raise typer.Exit(code=1)
     fs = res["factory_scorecard"]
     hs = res["human_scorecard"]
     console.print(
@@ -292,8 +324,16 @@ def cli_regress(
 ) -> None:
     """Regression mode: re-run saved eval_set.json when documents change and report what broke."""
     llm_cfg = _build_llm_config(provider, model, None, base_url, api_key)
+    ok_cfg, cfg_err = llm_cfg.validate()
+    if not ok_cfg:
+        console.print(f"[bold red]Invalid LLM config:[/bold red] {cfg_err}")
+        raise typer.Exit(code=1)
     llm = LLMClient(llm_cfg)
-    rep = run_regression_check(artifacts, new_docs, llm=llm, output_path=out)
+    try:
+        rep = run_regression_check(artifacts, new_docs, llm=llm, output_path=out)
+    except Exception as exc:
+        console.print(f"[bold red]Regression check failed:[/bold red] {exc}")
+        raise typer.Exit(code=1)
     console.print(Panel(rep.summary, title="ForgeAI Regression Check"))
 
 

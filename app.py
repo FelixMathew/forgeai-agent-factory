@@ -193,7 +193,7 @@ def _build_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig, str]:
                 base_url=base_url,
                 model=model,
                 judge_model=judge_model or model,
-                api_key=api_key or "none",
+                api_key="ollama" if provider == "ollama" else api_key,
             )
             with st.spinner("Checking LLM endpoint..."):
                 res = _run_llm_health_check(cfg_check)
@@ -252,7 +252,7 @@ def _build_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig, str]:
         base_url=base_url,
         model=model,
         judge_model=judge_model or model,
-        api_key=api_key or "none",
+        api_key="ollama" if provider == "ollama" else api_key,
     )
     budget_cfg = FactoryBudgetConfig(
         max_tokens=int(max_tokens),
@@ -424,6 +424,11 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                         safe_run = _sanitize_run_name(run_name, st.session_state["default_run_name"])
                         upload_dir = DEFAULT_RUNS_DIR / safe_run / "docs"
                         upload_dir.mkdir(parents=True, exist_ok=True)
+                        # Keep upload folder strictly synchronized to currently selected files
+                        current_names = {_safe_upload_name(uf.name) for uf in uploaded_files}
+                        for existing in upload_dir.iterdir():
+                            if existing.is_file() and existing.name not in current_names:
+                                existing.unlink()
                         for uf in uploaded_files:
                             (upload_dir / _safe_upload_name(uf.name)).write_bytes(uf.getvalue())
                         docs_path_str = str(upload_dir)
@@ -484,7 +489,10 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
             )
 
         if run_unattended_clicked:
-            if not brief_input.strip() or not docs_path_str:
+            ok_cfg, cfg_err = llm_cfg.validate()
+            if not ok_cfg:
+                st.error(f"Invalid LLM configuration: {cfg_err}")
+            elif not brief_input.strip() or not docs_path_str:
                 st.error("Please provide both a brief and source documents.")
             else:
                 out_dir = DEFAULT_RUNS_DIR / _sanitize_run_name(run_name) / "artifacts"
@@ -494,6 +502,8 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                 llm.reset_timer()
                 try:
                     inv, loaded_docs = inspect_and_load_corpus(docs_path_str)
+                    for warn_msg in inv.warnings:
+                        status_box.warning(warn_msg)
                     status_box.write(f"Loaded {inv.total_files} files ({inv.total_chars:,} chars).")
                     req = run_intake(
                         llm,
@@ -548,7 +558,10 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
             )
 
         if step1_clicked:
-            if not brief_input.strip() or not docs_path_str:
+            ok_cfg, cfg_err = llm_cfg.validate()
+            if not ok_cfg:
+                st.error(f"Invalid LLM configuration: {cfg_err}")
+            elif not brief_input.strip() or not docs_path_str:
                 st.error("Please provide both a brief and source documents.")
             else:
                 try:
@@ -556,6 +569,8 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                         budget = BudgetState(max_tokens=budget_cfg.max_tokens, max_seconds=budget_cfg.max_seconds)
                         llm = LLMClient(config=llm_cfg, budget=budget)
                         inv, loaded_docs = inspect_and_load_corpus(docs_path_str)
+                        for warn_msg in inv.warnings:
+                            st.warning(warn_msg)
                         req = run_intake(
                             llm,
                             brief_input.strip(),
@@ -574,7 +589,7 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                 except Exception as exc:
                     st.error(f"Intake step failed: {exc}")
 
-        if "pending_req" in st.session_state:
+        if "pending_req" in st.session_state and st.session_state.get("pending_docs_dir") == docs_path_str:
             req_obj = RequirementsDoc.model_validate(st.session_state["pending_req"])
             with st.container(border=True):
                 render_card_header(
@@ -632,6 +647,9 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                         prior_tokens = int(st.session_state.get("pending_tokens_used", 0))
                         sb = st.status("Generating, Evaluating & Optimizing Approved Agent...", expanded=True)
                         try:
+                            ok_cfg, cfg_err = llm_cfg.validate()
+                            if not ok_cfg:
+                                raise ValueError(cfg_err)
                             budget = BudgetState(
                                 max_tokens=budget_cfg.max_tokens,
                                 max_seconds=budget_cfg.max_seconds,
@@ -720,33 +738,39 @@ def _render_chat_runner_tab(llm_cfg: LLMConfig) -> None:
             st.markdown(prompt_q)
 
         with st.chat_message("assistant"):
-            with st.spinner("Retrieving & generating grounded response..."):
-                llm = LLMClient(config=llm_cfg)
-                runner = AgentRunner.from_definition_file(def_path, llm=llm)
-                hist_plain = [
-                    {"role": m["role"], "content": m["content"]} for m in st.session_state[chat_key][:-1]
-                ]
-                resp = runner.run_turn(prompt_q, chat_history=hist_plain)
-            st.markdown(resp.answer)
-            meta = {
-                "citations": resp.citations,
-                "refused": resp.refused,
-                "contract_compliant": resp.contract_compliant,
-                "latency_seconds": resp.latency_seconds,
-                "tool_calls": resp.tool_calls_made,
-                "retrieved_chunks": [
-                    {
-                        "source": c["source_file"],
-                        "section": c["section_label"],
-                        "score": c["score"],
-                        "snippet": c["text"][:220],
-                    }
-                    for c in resp.retrieved_chunks
-                ],
-            }
-            with st.expander("Evidence, Citations & Tool Trace"):
-                st.json(meta)
-            st.session_state[chat_key].append({"role": "assistant", "content": resp.answer, "meta": meta})
+            try:
+                ok_cfg, cfg_err = llm_cfg.validate()
+                if not ok_cfg:
+                    raise ValueError(cfg_err)
+                with st.spinner("Retrieving & generating grounded response..."):
+                    llm = LLMClient(config=llm_cfg)
+                    runner = AgentRunner.from_definition_file(def_path, llm=llm)
+                    hist_plain = [
+                        {"role": m["role"], "content": m["content"]} for m in st.session_state[chat_key][:-1]
+                    ]
+                    resp = runner.run_turn(prompt_q, chat_history=hist_plain)
+                st.markdown(resp.answer)
+                meta = {
+                    "citations": resp.citations,
+                    "refused": resp.refused,
+                    "contract_compliant": resp.contract_compliant,
+                    "latency_seconds": resp.latency_seconds,
+                    "tool_calls": resp.tool_calls_made,
+                    "retrieved_chunks": [
+                        {
+                            "source": c["source_file"],
+                            "section": c["section_label"],
+                            "score": c["score"],
+                            "snippet": c["text"][:220],
+                        }
+                        for c in resp.retrieved_chunks
+                    ],
+                }
+                with st.expander("Evidence, Citations & Tool Trace"):
+                    st.json(meta)
+                st.session_state[chat_key].append({"role": "assistant", "content": resp.answer, "meta": meta})
+            except Exception as exc:
+                st.error(f"Chat request failed: {exc}")
 
 
 def _render_scorecard_report_tab(key_prefix: str = "rep") -> None:

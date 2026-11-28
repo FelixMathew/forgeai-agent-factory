@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from forgeai.config import LLMConfig
+from forgeai.config import FactoryBudgetConfig, LLMConfig
 from forgeai.llm.client import LLMClient, LLMResponse
 from forgeai.schemas.models import (
     CorpusInventory,
@@ -225,3 +225,29 @@ def test_ollama_health_check_prevents_sibling_model_prefix_false_positive(monkey
     assert ok_exact is True
     assert ok_family is True
     assert ok_sibling is False
+
+
+def test_tool_and_config_validation_edge_cases(tmp_path: Path) -> None:
+    import pytest
+
+    (tmp_path / "items.csv").write_text("id,price\nA,10\nB,\n", encoding="utf-8")
+
+    assert run_csv_lookup(tmp_path, limit="ten")["ok"] is False  # type: ignore[arg-type]
+    assert run_csv_lookup(tmp_path, aggregate="median", agg_column="price")["ok"] is False
+    assert run_csv_lookup(tmp_path, filename="../../etc/passwd")["ok"] is False
+
+    assert run_current_date(offset_days="five")["ok"] is False  # type: ignore[arg-type]
+    assert run_current_date(offset_days=999999999)["ok"] is False
+
+    from forgeai.tools.weather_api import run_open_meteo
+
+    assert run_open_meteo(location="London", forecast_days="abc")["ok"] is False  # type: ignore[arg-type]
+    assert run_open_meteo(latitude=999.0, longitude=0.0)["ok"] is False
+
+    assert LLMConfig(provider="anthropic").validate()[0] is False
+    assert LLMConfig(base_url="ftp://localhost:11434").validate()[0] is False
+    assert LLMConfig(model="").validate()[0] is False
+    assert LLMConfig(provider="openai_compatible", base_url="https://api.groq.com/openai/v1", api_key="").validate()[0] is False
+
+    with pytest.raises(ValueError):
+        FactoryBudgetConfig(max_iterations=5)

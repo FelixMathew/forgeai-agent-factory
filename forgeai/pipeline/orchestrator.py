@@ -289,6 +289,9 @@ def run_factory(
     b_cfg = budget_config or FactoryBudgetConfig()
     budget = BudgetState(max_tokens=b_cfg.max_tokens, max_seconds=b_cfg.max_seconds)
     llm = llm_client or LLMClient(config=llm_config or LLMConfig(), budget=budget)
+    if llm_client is not None and budget_config is not None:
+        llm.budget.max_tokens = b_cfg.max_tokens
+        llm.budget.max_seconds = b_cfg.max_seconds
     llm.reset_timer()
 
     out_path = Path(output_dir).resolve()

@@ -107,8 +107,26 @@ def _load_pdf(path: Path, rel_path: str) -> LoadedDocument:
     return LoadedDocument(meta=meta, sections=sections)
 
 
+def _read_csv_with_fallback(path: Path) -> pd.DataFrame:
+    """Read CSV tolerating common Windows encodings and empty CSV files."""
+    if path.stat().st_size == 0:
+        return pd.DataFrame()
+    last_exc: Exception | None = None
+    for enc in ("utf-8", "utf-8-sig", "cp1252", "latin-1"):
+        try:
+            return pd.read_csv(path, encoding=enc)
+        except pd.errors.EmptyDataError:
+            return pd.DataFrame()
+        except UnicodeDecodeError as exc:
+            last_exc = exc
+            continue
+    if last_exc is not None:
+        raise last_exc
+    return pd.DataFrame()
+
+
 def _load_csv(path: Path, rel_path: str) -> LoadedDocument:
-    df = pd.read_csv(path)
+    df = _read_csv_with_fallback(path)
     df = df.fillna("")
     cols = [str(c) for c in df.columns]
     row_lines: list[str] = []
@@ -117,14 +135,14 @@ def _load_csv(path: Path, rel_path: str) -> LoadedDocument:
         row_lines.append(f"Row {int(idx) + 1} | " + " | ".join(pairs))
 
     schema_header = f"CSV Table '{path.name}' ({len(df)} rows). Columns: {', '.join(cols)}."
-    joined = schema_header + "\n" + "\n".join(row_lines)
+    joined = schema_header + ("\n" + "\n".join(row_lines) if row_lines else "")
     sections = [LoadedSection(label=f"Table ({len(df)} rows)", text=joined)]
     meta = DocumentMeta(
         filename=path.name,
         relative_path=rel_path,
         extension=".csv",
         size_bytes=path.stat().st_size,
-        char_count=len(joined),
+        char_count=len(joined) if len(df) > 0 and cols else 0,
         row_count=len(df),
         columns=cols,
         headings=[schema_header],
@@ -170,7 +188,7 @@ def _load_json(path: Path, rel_path: str) -> LoadedDocument:
 
 
 def inspect_and_load_corpus(docs_dir: str | Path) -> tuple[CorpusInventory, list[LoadedDocument]]:
-    """Scan a document directory, inspect metadata, and load all supported files."""
+    """Scan a document directory, inspect metadata, and load all supported files safely."""
     root = Path(docs_dir).resolve()
     if not root.exists() or not root.is_dir():
         raise FileNotFoundError(f"Documents folder does not exist: {root}")
@@ -178,6 +196,7 @@ def inspect_and_load_corpus(docs_dir: str | Path) -> tuple[CorpusInventory, list
     loaded_docs: list[LoadedDocument] = []
     file_types: dict[str, int] = {}
     csv_schemas: dict[str, list[str]] = {}
+    warnings: list[str] = []
 
     for path in sorted(root.rglob("*")):
         if not path.is_file():
@@ -185,17 +204,33 @@ def inspect_and_load_corpus(docs_dir: str | Path) -> tuple[CorpusInventory, list
         ext = path.suffix.lower()
         if ext not in SUPPORTED_EXTENSIONS:
             continue
+        try:
+            resolved = path.resolve()
+            if not resolved.is_relative_to(root):
+                warnings.append(f"Skipped '{path.name}': symlink resolves outside documents folder.")
+                continue
+        except Exception:
+            warnings.append(f"Skipped '{path.name}': could not resolve path safely.")
+            continue
+
         rel = path.relative_to(root).as_posix()
-        if ext == ".pdf":
-            ld = _load_pdf(path, rel)
-        elif ext == ".csv":
-            ld = _load_csv(path, rel)
-            csv_schemas[path.name] = ld.meta.columns
-        elif ext in {".txt", ".md"}:
-            ld = _load_text_or_md(path, rel)
-        elif ext == ".json":
-            ld = _load_json(path, rel)
-        else:
+        try:
+            if ext == ".pdf":
+                ld = _load_pdf(path, rel)
+            elif ext == ".csv":
+                ld = _load_csv(path, rel)
+                if ld.meta.columns:
+                    csv_schemas[path.name] = ld.meta.columns
+                else:
+                    warnings.append(f"CSV '{rel}' is empty or has no header columns.")
+            elif ext in {".txt", ".md"}:
+                ld = _load_text_or_md(path, rel)
+            elif ext == ".json":
+                ld = _load_json(path, rel)
+            else:
+                continue
+        except Exception as exc:
+            warnings.append(f"Skipped unreadable {ext} '{rel}': {exc}")
             continue
 
         loaded_docs.append(ld)
@@ -208,5 +243,6 @@ def inspect_and_load_corpus(docs_dir: str | Path) -> tuple[CorpusInventory, list
         documents=[d.meta for d in loaded_docs],
         file_types=file_types,
         csv_schemas=csv_schemas,
+        warnings=warnings,
     )
     return inventory, loaded_docs
