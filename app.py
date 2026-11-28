@@ -35,11 +35,13 @@ from forgeai.ui import (
     ICONS,
     inject_enterprise_css,
     render_card_header,
+    render_cta_meta,
     render_inline_hint,
     render_section_label,
     render_sidebar_brand,
     render_sidebar_section_label,
     render_tool_registry_panel,
+    render_topbar_context,
 )
 
 st.set_page_config(
@@ -103,7 +105,7 @@ def _build_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig, str]:
 
     with st.sidebar:
         render_sidebar_brand()
-        st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height:4px'></div>", unsafe_allow_html=True)
 
         with st.container(key="forge_nav_wrap"):
             nav_items = [
@@ -285,7 +287,9 @@ def _render_top_bar(llm_cfg: LLMConfig) -> None:
         status_text = f"Offline: {health_state['message']}"
 
     with st.container(key="forge_topbar"):
-        _, col_status, col_help, col_deploy = st.columns([4.6, 2.9, 1.15, 1.35], gap="small")
+        col_context, col_status, col_help, col_deploy = st.columns([4.6, 2.9, 1.15, 1.35], gap="small")
+        with col_context:
+            render_topbar_context(st.session_state.get("nav_section", "Agent Factory"))
 
         with col_status:
             with st.container(key=status_key):
@@ -455,12 +459,13 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                     key="factory_pipeline_mode",
                 )
 
-            strict_guard = st.checkbox(
-                "Strict Groundability Guard",
-                value=False,
-                key="factory_strict_guard",
-            )
-            render_inline_hint("Block even on partial evidence gaps.")
+            with st.container(key="forge_guard_box"):
+                strict_guard = st.checkbox(
+                    "Strict Groundability Guard",
+                    value=False,
+                    key="factory_strict_guard",
+                )
+                render_inline_hint("Block even on partial evidence gaps.")
 
             render_tool_registry_panel(
                 ["csv_lookup", "calculator", "open_meteo (keyless HTTP)", "current_date"]
@@ -481,11 +486,7 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                     width="stretch",
                 )
         with meta_col:
-            st.markdown(
-                f'<div class="forge-cta-meta">{ICONS["check_circle"]}'
-                "<span>Critic–Optimizer loop · Verified evaluations · Quality report</span></div>",
-                unsafe_allow_html=True,
-            )
+            render_cta_meta()
 
         if run_unattended_clicked:
             ok_cfg, cfg_err = llm_cfg.validate()

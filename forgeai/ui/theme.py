@@ -130,13 +130,35 @@ def inject_enterprise_css() -> None:
     section[data-testid="stSidebar"] {{
         background-color: var(--bg-sidebar);
         border-right: 1px solid #262938;
-        min-width: 272px;
-        max-width: 288px;
+        min-width: 268px;
+        max-width: 282px;
     }}
     section[data-testid="stSidebar"] > div:first-child {{
         background-color: var(--bg-sidebar);
-        padding-top: 1.0rem;
-        padding-bottom: 1.25rem;
+        padding-top: 0.72rem;
+        padding-bottom: 1.0rem;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
+        padding: 0 0.85rem 0.75rem 0.85rem !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
+        gap: 0.36rem !important;
+    }}
+    section[data-testid="stSidebar"] hr {{
+        margin: 0.42rem 0 !important;
+        border-color: #252938 !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] {{
+        margin-bottom: 0.16rem !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {{
+        font-size: 0.74rem !important;
+        font-weight: 500 !important;
+        color: #B4B9CD !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stButton"] button {{
+        min-height: 33px !important;
+        padding: 0.32rem 0.65rem !important;
     }}
     section[data-testid="stSidebar"] h1,
     section[data-testid="stSidebar"] h2,
@@ -150,38 +172,65 @@ def inject_enterprise_css() -> None:
         font-size: 0.77rem;
         font-weight: 500;
         color: #CBD5E1;
-        margin-bottom: 4px;
-    }}
-    section[data-testid="stSidebar"] hr {{
-        border-color: #2B2F42;
-        margin: 12px 0;
+        margin-bottom: 3px;
     }}
 
-    /* Sidebar Inputs & Dark Dropdown */
-    section[data-testid="stSidebar"] input,
+    /* Sidebar Inputs & Dark Dropdown — single crisp hairline, no white BaseWeb ring */
+    section[data-testid="stSidebar"] [data-testid="stTextInputRootElement"],
+    section[data-testid="stSidebar"] [data-testid="stTextInputRootElement"] > div,
+    section[data-testid="stSidebar"] [data-baseweb="input"],
+    section[data-testid="stSidebar"] [data-baseweb="input"] > div,
+    section[data-testid="stSidebar"] [data-baseweb="base-input"],
+    section[data-testid="stSidebar"] [data-baseweb="base-input"] > div,
+    section[data-testid="stSidebar"] [data-testid="stNumberInput"] > div,
+    section[data-testid="stSidebar"] [data-testid="stNumberInputContainer"],
     section[data-testid="stSidebar"] [data-testid="stSelectbox"] > div > div,
     section[data-testid="stSidebar"] [data-testid="stSelectbox"] [role="combobox"],
     section[data-testid="stSidebar"] [data-testid="stSelectbox"] button,
     section[data-testid="stSidebar"] [data-baseweb="select"] > div,
-    section[data-testid="stSidebar"] [data-baseweb="select"] div,
-    section[data-testid="stSidebar"] [data-testid="stNumberInput"] > div {{
+    section[data-testid="stSidebar"] [data-baseweb="select"] div {{
         background-color: var(--bg-sidebar-input) !important;
         border-color: var(--border-sidebar) !important;
         color: var(--text-sidebar) !important;
         border-radius: var(--radius-sm) !important;
-        font-size: 0.83rem !important;
+        box-shadow: none !important;
+        font-size: 0.82rem !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stTextInputRootElement"],
+    section[data-testid="stSidebar"] [data-testid="stNumberInputContainer"],
+    section[data-testid="stSidebar"] [data-baseweb="select"] > div {{
+        border: 1px solid var(--border-sidebar) !important;
+        min-height: 34px !important;
+        transition: border-color 140ms ease, box-shadow 140ms ease;
+    }}
+    section[data-testid="stSidebar"] [data-baseweb="base-input"],
+    section[data-testid="stSidebar"] [data-baseweb="input"] {{
+        border: none !important;
+    }}
+    section[data-testid="stSidebar"] input {{
+        background-color: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: var(--text-sidebar) !important;
+        border-radius: var(--radius-sm) !important;
+        font-size: 0.82rem !important;
+        min-height: 32px !important;
+        padding-top: 0.25rem !important;
+        padding-bottom: 0.25rem !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stSelectbox"] svg,
     section[data-testid="stSidebar"] [data-baseweb="select"] svg {{
         fill: #CBD5E1 !important;
         color: #CBD5E1 !important;
     }}
-    section[data-testid="stSidebar"] input:focus {{
-        border-color: var(--accent-primary) !important;
-        box-shadow: 0 0 0 2px rgba(91, 69, 214, 0.35) !important;
+    section[data-testid="stSidebar"] [data-testid="stTextInputRootElement"]:focus-within,
+    section[data-testid="stSidebar"] [data-testid="stNumberInputContainer"]:focus-within,
+    section[data-testid="stSidebar"] [data-baseweb="select"] > div:focus-within {{
+        border-color: #7C6DF2 !important;
+        box-shadow: 0 0 0 2px rgba(108, 92, 231, 0.28) !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stNumberInput"] button {{
-        background-color: #2A2E40 !important;
+        background-color: #242838 !important;
         color: #E2E8F0 !important;
         border-left: 1px solid var(--border-sidebar) !important;
     }}
@@ -190,7 +239,13 @@ def inject_enterprise_css() -> None:
         color: #E2E8F0 !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stNumberInput"] button:hover {{
-        background-color: #363B52 !important;
+        background-color: #30354A !important;
+        color: #FFFFFF !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stSlider"] {{
+        padding-top: 2px !important;
+        padding-bottom: 0 !important;
+    }}
         color: #FFFFFF !important;
     }}
 
@@ -394,13 +449,213 @@ def inject_enterprise_css() -> None:
         display: none;
     }}
 
-    /* ---------------- Surface Cards ---------------- */
+    /* ---------------- Surface Cards & Enterprise Polish ---------------- */
+    .forge-brand-wrap {{
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 2px 2px 4px 2px;
+    }}
+    .forge-brand-mark {{
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #6C5CE7 0%, #5546D4 100%);
+        color: #FFFFFF;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 2px 6px rgba(85, 70, 212, 0.28);
+    }}
+    .forge-brand-title {{
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: #F8FAFC;
+        letter-spacing: -0.01em;
+        line-height: 1.15;
+    }}
+    .forge-brand-sub {{
+        font-size: 0.625rem;
+        color: #949BB0;
+        line-height: 1.28;
+        margin-top: 2px;
+    }}
+    .forge-sb-section {{
+        font-size: 0.67rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #8E96B0;
+        margin: 4px 0 3px 0;
+    }}
+    section[data-testid="stSidebar"] hr {{
+        border-color: #2D3246 !important;
+        margin: 0.45rem 0 !important;
+    }}
+    .forge-section-row {{
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 8px 0 3px 0;
+    }}
+    .forge-form-section {{
+        font-size: 0.81rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }}
+    .forge-section-meta {{
+        font-size: 0.72rem;
+        color: #6B7280;
+    }}
+
+    .forge-topbar-context {{
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 34px;
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+        padding: 2px 0;
+    }}
+    .forge-topbar-crumb-root {{
+        font-weight: 500;
+        color: #6B7280;
+    }}
+    .forge-topbar-sep {{
+        color: #CBD5E1;
+        font-weight: 400;
+    }}
+    .forge-topbar-crumb-active {{
+        font-weight: 600;
+        color: var(--text-primary);
+    }}
+    .forge-topbar-env-badge {{
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.70rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: #5346D2;
+        background-color: #F2F0FC;
+        border: 1px solid #DFDBF7;
+    }}
+
+    /* Surface cards across Streamlit 1.50+ DOM ([data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"]) */
+    .stMain [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .forge-card-head),
     .stMain [data-testid="stVerticalBlockBorderWrapper"] {{
-        background-color: var(--bg-surface);
-        border: 1px solid var(--border-subtle) !important;
+        background-color: var(--bg-surface) !important;
+        border: 1px solid #E2E6F0 !important;
         border-radius: var(--radius-lg) !important;
-        box-shadow: var(--shadow-card);
-        padding: 18px 20px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.025) !important;
+        padding: 20px 22px 22px 22px !important;
+        overflow: visible !important;
+    }}
+    .stMain [data-testid="stVerticalBlockBorderWrapper"] > div {{
+        overflow: visible !important;
+    }}
+
+    /* Equal-height sibling surface cards on desktop viewports */
+    @media (min-width: 768px) {{
+        .stMain [data-testid="stHorizontalBlock"]:has(.forge-card-head) {{
+            align-items: stretch !important;
+        }}
+        .stMain [data-testid="stHorizontalBlock"]:has(.forge-card-head) > [data-testid="stColumn"] {{
+            display: flex !important;
+            flex-direction: column !important;
+        }}
+        .stMain [data-testid="stHorizontalBlock"]:has(.forge-card-head) > [data-testid="stColumn"] > [data-testid="stVerticalBlock"] {{
+            flex: 1 1 auto !important;
+            height: 100% !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }}
+        .stMain [data-testid="stHorizontalBlock"]:has(.forge-card-head) > [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(> [data-testid="stVerticalBlock"] .forge-card-head),
+        .stMain [data-testid="stHorizontalBlock"]:has(.forge-card-head) > [data-testid="stColumn"] > div > [data-testid="stVerticalBlock"] > [data-testid="stVerticalBlockBorderWrapper"] {{
+            flex: 1 1 auto !important;
+            height: 100% !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }}
+        .stMain [data-testid="stHorizontalBlock"]:has(.forge-card-head) > [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(> [data-testid="stVerticalBlock"] .forge-card-head) > [data-testid="stVerticalBlock"] {{
+            flex: 1 1 auto !important;
+            height: 100% !important;
+        }}
+    }}
+
+    /* Crisp subdued inline helper text everywhere (overrides Streamlit markdown container 16px default) */
+    .stMain .forge-inline-hint,
+    .stMain [data-testid="stMarkdownContainer"] .forge-inline-hint {{
+        font-size: 0.78rem !important;
+        line-height: 1.4 !important;
+        color: var(--text-secondary) !important;
+        margin: 0 !important;
+    }}
+
+    /* Styled Groundability Guard row inside Execution Mode */
+    .st-key-forge_guard_box {{
+        background-color: #FAFBFD !important;
+        border: 1px solid #E2E6F0 !important;
+        border-radius: 9px !important;
+        padding: 10px 14px 14px 14px !important;
+        gap: 0.15rem !important;
+        margin-top: 6px;
+        margin-bottom: 6px;
+        transition: border-color 150ms ease, background-color 150ms ease;
+    }}
+    .st-key-forge_guard_box:has(input:checked) {{
+        background-color: #F6F5FD !important;
+        border-color: #CFC9F6 !important;
+    }}
+    .st-key-forge_guard_box [data-testid="stCheckbox"] {{
+        margin-bottom: 0 !important;
+    }}
+    .st-key-forge_guard_box [data-testid="stCheckbox"] label p {{
+        font-weight: 600 !important;
+        font-size: 0.85rem !important;
+        color: var(--text-primary) !important;
+    }}
+    .st-key-forge_guard_box [data-testid="stElementContainer"],
+    .st-key-forge_guard_box [data-testid="stMarkdown"],
+    .st-key-forge_guard_box [data-testid="stMarkdownContainer"] {{
+        min-height: auto !important;
+        height: auto !important;
+        margin-bottom: 0 !important;
+    }}
+    .st-key-forge_guard_box .forge-inline-hint {{
+        margin-left: 26px !important;
+        margin-top: 0 !important;
+        line-height: 1.35 !important;
+    }}
+
+    /* Refined File Uploader Dropzone */
+    .stMain [data-testid="stFileUploaderDropzone"] {{
+        background-color: #FAFBFD !important;
+        border: 1.5px dashed #CBD2E1 !important;
+        border-radius: var(--radius-md) !important;
+        padding: 12px 14px !important;
+        transition: border-color 150ms ease, background-color 150ms ease;
+    }}
+    .stMain [data-testid="stFileUploaderDropzone"]:hover {{
+        border-color: #8E82EC !important;
+        background-color: #F7F6FE !important;
+    }}
+
+    /* Refined Metric & DataFrame surfaces */
+    .stMain [data-testid="stMetric"] {{
+        background-color: var(--bg-surface);
+        border: 1px solid #E2E6F0;
+        border-top: 2px solid var(--accent-primary);
+        border-radius: var(--radius-md);
+        padding: 12px 14px !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }}
+    .stMain [data-testid="stMetricValue"] {{
+        font-variant-numeric: tabular-nums;
     }}
 
     .forge-card-head {{
@@ -511,20 +766,38 @@ def inject_enterprise_css() -> None:
 
     /* Tool Registry Info Panel */
     .forge-tool-box {{
-        background-color: var(--accent-tint);
-        border: 1px solid var(--accent-tint-border);
+        background-color: #F7F6FD;
+        border: 1px solid #E2DEF6;
         border-radius: var(--radius-md);
-        padding: 12px 14px;
-        margin-top: 8px;
+        padding: 14px 16px;
+        margin: 10px 0 4px 0;
     }}
-    .forge-tool-box-head {{
+    .forge-tool-head {{
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 8px;
-        font-size: 0.84rem;
-        font-weight: 600;
-        color: var(--text-primary);
         margin-bottom: 8px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #1E2433;
+    }}
+    .forge-tool-head-left {{
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #5346D2;
+    }}
+    .forge-tool-head-left span {{
+        color: #1E2433;
+    }}
+    .forge-tool-count {{
+        font-size: 0.71rem;
+        font-weight: 600;
+        color: #5346D2;
+        background-color: #ECE9FB;
+        border-radius: 999px;
+        padding: 2px 8px;
     }}
     .forge-tool-chips {{
         display: flex;
@@ -532,22 +805,41 @@ def inject_enterprise_css() -> None:
         gap: 6px;
         margin-bottom: 8px;
     }}
-    .forge-chip {{
-        display: inline-block;
-        background-color: var(--bg-surface);
-        border: 1px solid #D5D9E5;
-        border-radius: var(--radius-sm);
-        padding: 2px 8px;
+    .forge-tool-chip {{
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 8px;
+        background-color: #FFFFFF;
+        border: 1px solid #DFDBF5;
+        border-radius: 6px;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.76rem;
-        color: #334155;
+        font-size: 0.74rem;
+        color: #363C4E;
     }}
-    .forge-tool-foot {{
-        font-size: 0.79rem;
-        color: var(--text-secondary);
-        margin: 0;
+    .forge-tool-note {{
+        font-size: 0.76rem;
+        color: #5E677D;
+        line-height: 1.4;
     }}
 
+    /* CTA Metadata Strip */
+    .forge-cta-chips {{
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }}
+    .forge-cta-chip {{
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        background-color: #F4F5F8;
+        border: 1px solid #E5E8F0;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 500;
+        color: #475069;
+    }}
     /* Primary Action Button & Row */
     .st-key-forge_cta_wrap button[data-testid="stBaseButton-primary"] {{
         background-color: var(--accent-primary) !important;
@@ -558,7 +850,8 @@ def inject_enterprise_css() -> None:
         padding: 0.55rem 1.35rem !important;
         font-size: 0.9rem !important;
         font-weight: 600 !important;
-        box-shadow: none !important;
+        box-shadow: 0 1px 2px rgba(79, 59, 204, 0.22) !important;
+        transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease;
     }}
     .st-key-forge_cta_wrap button[data-testid="stBaseButton-primary"]:hover {{
         background-color: var(--accent-hover) !important;
@@ -571,19 +864,35 @@ def inject_enterprise_css() -> None:
     .forge-cta-meta {{
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 8px;
         min-height: var(--btn-h);
-        font-size: 0.84rem;
+        font-size: 0.82rem;
         color: var(--text-secondary);
     }}
+    .forge-cta-meta svg {{
+        color: #16A34A;
+        flex-shrink: 0;
+    }}
 
-    /* Metric cards in Reports */
-    [data-testid="stMetric"] {{
-        background-color: var(--bg-surface);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-md);
-        padding: 12px 14px;
-        box-shadow: var(--shadow-card);
+    /* Tools Registry grid & capability cards */
+    .forge-tool-registry-meta {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+    }}
+    .forge-tool-registry-badge {{
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.70rem;
+        font-weight: 600;
+        background-color: #F2F0FC;
+        color: #5346D2;
+        border: 1px solid #DFDBF7;
     }}
 
     /* ---------------- Responsive Breakpoints ---------------- */
@@ -593,13 +902,15 @@ def inject_enterprise_css() -> None:
             justify-content: flex-end !important;
             gap: 8px !important;
         }}
-        .st-key-forge_topbar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {{
-            display: none !important;
-        }}
         .st-key-forge_topbar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
             width: auto !important;
             flex: 0 1 auto !important;
             min-width: 96px !important;
+        }}
+    }}
+    @media (max-width: 960px) {{
+        .st-key-forge_topbar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {{
+            display: none !important;
         }}
     }}
 
@@ -618,7 +929,7 @@ def inject_enterprise_css() -> None:
         .block-container {{
             padding-left: 0.85rem;
             padding-right: 0.85rem;
-            padding-top: 0.85rem;
+            padding-top: 2.35rem;
         }}
         .forge-hero-title {{
             font-size: 1.35rem;
