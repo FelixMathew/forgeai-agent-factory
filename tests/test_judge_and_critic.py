@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 
+from pathlib import Path
+
 from forgeai.config import LLMConfig
 from forgeai.llm.client import LLMClient, LLMResponse
 from forgeai.pipeline.judge import evaluate_single_case, pairwise_compare_position_swapped
+from forgeai.runtime.agent_runner import AgentRunner
 from forgeai.schemas.models import AgentDefinition, AgentResponse, EvalCase
 
 
@@ -84,3 +87,62 @@ def test_pairwise_position_swap_neutralizes_position_bias() -> None:
     pw = pairwise_compare_position_swapped(llm, case, "Answer A", "Answer B")
     assert pw["consistent"] is False
     assert pw["winner"] == "TIE"
+
+
+def test_judge_allows_cited_filename_digits_and_page_numbers() -> None:
+    llm = LLMClient(LLMConfig())
+    case = EvalCase(
+        case_id="EV-04",
+        category="answerable",
+        question="What is the maximum daily allowance?",
+        expected_refusal=False,
+        expected_source_documents=["bc68f4d5-8264-48b2-af89-07c692289f40.pdf"],
+        expected_key_facts=["$65 domestic allowance"],
+    )
+    resp = AgentResponse(
+        answer="## Answer\nThe domestic allowance is $65 per day.\n\n## Sources\nbc68f4d5-8264-48b2-af89-07c692289f40.pdf | Section: Page 12",
+        citations=["bc68f4d5-8264-48b2-af89-07c692289f40.pdf"],
+        refused=False,
+        retrieved_chunks=[
+            {
+                "source_file": "bc68f4d5-8264-48b2-af89-07c692289f40.pdf",
+                "section_label": "Page 12",
+                "text": "The domestic allowance is $65 per day.",
+            }
+        ],
+        contract_compliant=True,
+    )
+    verdict = evaluate_single_case(llm, case, resp, _sample_agent(), use_llm_judge=False)
+    assert verdict.grounded is True
+    assert verdict.deterministic_checks["novel_numbers"] == []
+    assert verdict.passed is True
+
+
+def test_agent_runner_synthesizes_when_tool_steps_exhausted(tmp_path: Path) -> None:
+    (tmp_path / "policy.txt").write_text("Shipping fee is $50 plus quantity.", encoding="utf-8")
+
+    class _LoopingToolLLM(LLMClient):
+        def __init__(self) -> None:
+            super().__init__(LLMConfig())
+            self.calls = 0
+
+        def chat(self, messages, **kwargs) -> LLMResponse:  # type: ignore[override]
+            self.calls += 1
+            if "Tool budget reached" in messages[-1]["content"]:
+                return LLMResponse(text="## Answer\nComputed fee is 52.\n\n## Sources\npolicy.txt (calculator)")
+            return LLMResponse(text='TOOL_CALL: {"name": "calculator", "arguments": {"expression": "50 + 2"}}')
+
+    agent_def = AgentDefinition(
+        agent_id="tool-loop-test",
+        name="Tool Loop Agent",
+        brief="Calculate shipping fees",
+        system_prompt="Use calculator when needed.",
+        tools=["calculator"],
+        max_tool_steps=2,
+        docs_dir=str(tmp_path),
+    )
+    runner = AgentRunner(agent_def=agent_def, llm=_LoopingToolLLM(), docs_dir=tmp_path)
+    resp = runner.run_turn("What is the shipping fee for quantity 2?")
+    assert not resp.answer.startswith("TOOL_CALL:")
+    assert "52" in resp.answer
+    assert len(resp.tool_calls_made) == 2

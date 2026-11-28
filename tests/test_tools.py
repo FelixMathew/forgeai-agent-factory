@@ -45,6 +45,10 @@ def test_calculator_safe_and_blocks_code_injection() -> None:
     bad = run_calculator("__import__('os').system('echo pwned')")
     assert bad["ok"] is False
 
+    overflow = run_calculator("9999999 ** 100")
+    assert overflow["ok"] is False
+    assert "magnitude" in overflow["error"].lower()
+
 
 def test_current_date_with_offset() -> None:
     res = run_current_date(offset_days=14)
@@ -187,3 +191,37 @@ def test_open_meteo_http_mocked(monkeypatch) -> None:
     assert res["ok"] is True
     assert res["location"] == "Rotterdam, Netherlands"
     assert res["current"]["wind_speed_10m"] == 22.0
+
+
+def test_ollama_health_check_prevents_sibling_model_prefix_false_positive(monkeypatch) -> None:
+    from forgeai.llm import client as client_mod
+
+    class _TagsResp:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict:
+            return {"models": [{"name": "llama3.1:8b"}, {"name": "qwen2.5:3b"}]}
+
+    class _MockHttpxClient:
+        def __init__(self, *args, **kwargs) -> None:
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args) -> None:
+            return None
+
+        def get(self, url: str, headers=None):
+            return _TagsResp()
+
+    monkeypatch.setattr(client_mod.httpx, "Client", _MockHttpxClient)
+
+    ok_exact, _ = LLMClient(LLMConfig(provider="ollama", model="qwen2.5:3b")).health_check()
+    ok_family, _ = LLMClient(LLMConfig(provider="ollama", model="llama3.1")).health_check()
+    ok_sibling, _ = LLMClient(LLMConfig(provider="ollama", model="llama3")).health_check()
+
+    assert ok_exact is True
+    assert ok_family is True
+    assert ok_sibling is False

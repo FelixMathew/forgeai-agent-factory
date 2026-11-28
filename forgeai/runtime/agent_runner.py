@@ -137,7 +137,8 @@ class AgentRunner:
             )
         return "\n\n---\n\n".join(blocks)
 
-    def _extract_citations(self, answer_text: str, retrieved: list[RetrievedChunk], tools_used: list[dict[str, Any]]) -> list[str]:
+    def _extract_citations(self, answer_text: str, tools_used: list[dict[str, Any]]) -> list[str]:
+        # Scan all corpus filenames so fabricated citations to unretrieved files remain visible to the Judge
         known_files = {d.filename for d in self.inventory.documents}
         cited: list[str] = []
         lower_ans = answer_text.lower()
@@ -182,9 +183,14 @@ class AgentRunner:
         tool_instructions = self._build_tool_instructions()
         contract = self.agent_def.output_contract
 
+        sections_hint = (
+            ", ".join(f"`## {sec}`" for sec in contract.required_sections)
+            if contract.required_sections
+            else "`## Answer`, `## Sources`"
+        )
         contract_instructions = (
             f"Output Contract:\n"
-            f"- Format: {contract.format}; include clear headings `## Answer` and `## Sources`.\n"
+            f"- Format: {contract.format}; include clear headings {sections_hint}.\n"
             f"- Cite exact document filenames (e.g. `filename.pdf` or `filename.csv`) for every factual claim.\n"
             f"- Keep response concise (under {contract.max_words} words).\n"
             f"- ONLY if the retrieved documents and authorized tools do NOT contain the answer or the topic is out-of-scope, "
@@ -228,7 +234,7 @@ class AgentRunner:
         final_text = ""
 
         steps = max(1, self.agent_def.max_tool_steps) if self.agent_def.tools else 1
-        for step in range(steps + 1):
+        for _step in range(steps):
             resp = self.llm.chat(
                 messages,
                 temperature=self.agent_def.temperature,
@@ -238,7 +244,7 @@ class AgentRunner:
             total_prompt_toks += resp.prompt_tokens
             total_comp_toks += resp.completion_tokens
 
-            parsed_tc = self._parse_tool_call(resp.text) if self.agent_def.tools and step < steps else None
+            parsed_tc = self._parse_tool_call(resp.text) if self.agent_def.tools else None
             if parsed_tc is not None:
                 t_name, t_args = parsed_tc
                 tool_out = execute_tool(
@@ -264,11 +270,11 @@ class AgentRunner:
             break
 
         if not final_text and tool_calls_made:
-            # Force final synthesis if tool loop exhausted
+            # Force final synthesis if all tool steps were consumed by tool calls
             messages.append(
                 {
                     "role": "user",
-                    "content": "Tool budget reached. Provide your final grounded answer now following the Output Contract.",
+                    "content": "Tool budget reached. Provide your final grounded answer now following the Output Contract without calling tools.",
                 }
             )
             resp = self.llm.chat(messages, temperature=self.agent_def.temperature, max_tokens=700)
@@ -277,7 +283,7 @@ class AgentRunner:
             final_text = resp.text.strip()
 
         refused = detect_refusal(final_text, contract.refusal_phrase)
-        citations = self._extract_citations(final_text, retrieved, tool_calls_made)
+        citations = self._extract_citations(final_text, tool_calls_made)
         compliant, violations = self._check_output_contract(final_text, refused, citations)
 
         retrieved_dicts = [

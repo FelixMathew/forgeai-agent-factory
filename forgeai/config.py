@@ -28,8 +28,8 @@ class LLMConfig:
 class FactoryBudgetConfig:
     """Token, time, and optimization loop limits."""
 
-    max_tokens: int = field(default_factory=lambda: int(os.getenv("FORGEAI_MAX_TOKENS", "350000")))
-    max_seconds: float = field(default_factory=lambda: float(os.getenv("FORGEAI_MAX_SECONDS", "1800")))
+    max_tokens: int = field(default_factory=lambda: int(os.getenv("FORGEAI_MAX_TOKENS", "180000")))
+    max_seconds: float = field(default_factory=lambda: float(os.getenv("FORGEAI_MAX_SECONDS", "900")))
     max_iterations: int = 3
     min_gain_threshold: float = 0.015  # Stop early if optimization gain < 1.5%
     target_pass_rate: float = 0.92

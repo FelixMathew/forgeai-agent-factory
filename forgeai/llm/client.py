@@ -10,7 +10,7 @@ from typing import Any, Optional, Type, TypeVar
 import httpx
 from pydantic import BaseModel, ValidationError
 
-from forgeai.config import LLMConfig
+from forgeai.config import FactoryBudgetConfig, LLMConfig
 from forgeai.llm.json_repair import extract_and_repair_json
 from forgeai.schemas.models import BudgetState
 
@@ -41,7 +41,11 @@ class LLMClient:
         budget: Optional[BudgetState] = None,
     ) -> None:
         self.config = config or LLMConfig()
-        self.budget = budget or BudgetState(max_tokens=180000, max_seconds=900.0)
+        default_budget = FactoryBudgetConfig()
+        self.budget = budget or BudgetState(
+            max_tokens=default_budget.max_tokens,
+            max_seconds=default_budget.max_seconds,
+        )
         self._start_time = time.monotonic()
 
     def reset_timer(self) -> None:
@@ -85,7 +89,10 @@ class LLMClient:
                     if not models:
                         return False, f"Ollama running at {base}, but no models are pulled yet."
                     target = self.config.model
-                    matched = any(m == target or m.startswith(f"{target}:") or target.split(":")[0] in m for m in models)
+                    matched = any(
+                        m == target or (":" not in target and m.startswith(f"{target}:"))
+                        for m in models
+                    )
                     if not matched:
                         return False, f"Ollama running, model '{target}' not found. Available: {models}"
                     return True, f"Ollama ready at {base} with model '{self.config.model}'."

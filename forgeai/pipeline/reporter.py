@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 
 from forgeai.schemas.models import (
@@ -15,6 +16,56 @@ from forgeai.schemas.models import (
     RequirementsDoc,
     TournamentCandidateResult,
 )
+
+
+def compute_scorecard(
+    iteration: int,
+    label: str,
+    verdicts: list[JudgeVerdict],
+) -> IterationScorecard:
+    """Aggregate case-level JudgeVerdict records into an IterationScorecard."""
+    total = len(verdicts)
+    if total == 0:
+        return IterationScorecard(
+            iteration=iteration,
+            label=label,
+            total_cases=0,
+            passed_cases=0,
+            overall_pass_rate=0.0,
+            mean_score=0.0,
+            grounding_rate=0.0,
+            refusal_accuracy=0.0,
+            contract_compliance_rate=0.0,
+        )
+
+    passed = sum(1 for v in verdicts if v.passed)
+    cat_groups: dict[str, list[JudgeVerdict]] = {}
+    for v in verdicts:
+        cat_groups.setdefault(v.category, []).append(v)
+
+    cat_pass_rates = {
+        cat: round(sum(1 for x in items if x.passed) / len(items), 3)
+        for cat, items in cat_groups.items()
+    }
+    fail_counts = dict(
+        Counter(v.failure_category for v in verdicts if not v.passed and v.failure_category)
+    )
+
+    return IterationScorecard(
+        iteration=iteration,
+        label=label,
+        total_cases=total,
+        passed_cases=passed,
+        overall_pass_rate=round(passed / total, 4),
+        mean_score=round(sum(v.score for v in verdicts) / total, 4),
+        grounding_rate=round(sum(1 for v in verdicts if v.grounded) / total, 4),
+        refusal_accuracy=round(sum(1 for v in verdicts if v.refusal_correct) / total, 4),
+        contract_compliance_rate=round(sum(1 for v in verdicts if v.contract_compliant) / total, 4),
+        category_pass_rates=cat_pass_rates,
+        failure_counts=fail_counts,
+        mean_latency_s=round(sum(v.latency_seconds for v in verdicts) / total, 3),
+        tokens_used=sum(v.tokens_used for v in verdicts),
+    )
 
 
 def render_requirements_md(req: RequirementsDoc) -> str:
@@ -115,28 +166,10 @@ def render_final_report_md(
     budget: BudgetState,
     tournament_results: list[TournamentCandidateResult] | None = None,
 ) -> str:
-    from collections import Counter
-
-    cat_groups: dict[str, list[JudgeVerdict]] = {}
-    for v in final_verdicts:
-        cat_groups.setdefault(v.category, []).append(v)
-    active_sc = IterationScorecard(
-        iteration=scorecards[-1].iteration if scorecards else 0,
-        label="final_delivered_agent",
-        total_cases=len(final_verdicts),
-        passed_cases=sum(1 for v in final_verdicts if v.passed),
-        overall_pass_rate=round(sum(1 for v in final_verdicts if v.passed) / max(1, len(final_verdicts)), 4),
-        mean_score=round(sum(v.score for v in final_verdicts) / max(1, len(final_verdicts)), 4),
-        grounding_rate=round(sum(1 for v in final_verdicts if v.grounded) / max(1, len(final_verdicts)), 4),
-        refusal_accuracy=round(sum(1 for v in final_verdicts if v.refusal_correct) / max(1, len(final_verdicts)), 4),
-        contract_compliance_rate=round(sum(1 for v in final_verdicts if v.contract_compliant) / max(1, len(final_verdicts)), 4),
-        category_pass_rates={
-            cat: round(sum(1 for x in items if x.passed) / len(items), 3)
-            for cat, items in cat_groups.items()
-        },
-        failure_counts=dict(Counter(v.failure_category for v in final_verdicts if not v.passed and v.failure_category)),
-        mean_latency_s=round(sum(v.latency_seconds for v in final_verdicts) / max(1, len(final_verdicts)), 3),
-        tokens_used=sum(v.tokens_used for v in final_verdicts),
+    active_sc = compute_scorecard(
+        scorecards[-1].iteration if scorecards else 0,
+        "final_delivered_agent",
+        final_verdicts,
     )
 
     lines = [

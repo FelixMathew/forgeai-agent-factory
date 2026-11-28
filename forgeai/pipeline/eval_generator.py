@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 from itertools import combinations
-from typing import Optional
 
 from forgeai.ingestion.chunker import DocumentChunk, chunk_documents
 from forgeai.ingestion.loader import LoadedDocument

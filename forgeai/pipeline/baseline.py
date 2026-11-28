@@ -75,7 +75,10 @@ def compare_factory_vs_human(
                     "question": case.question,
                     "factory_score": fv.score,
                     "human_score": hv.score,
-                    "why": f"Factory passed={fv.passed} ({fv.failure_category or 'ok'}) vs Human passed={hv.passed} ({hv.failure_category or 'ok'})",
+                    "why": (
+                        f"Factory passed={fv.passed} ({fv.failure_category or 'ok'}) "
+                        f"vs Human passed={hv.passed} ({hv.failure_category or 'ok'}), pairwise={pw_winner}"
+                    ),
                 }
             )
         elif (hv.passed and not fv.passed) or (hv.score - fv.score >= 0.08) or pw_winner == "B":
@@ -86,7 +89,10 @@ def compare_factory_vs_human(
                     "question": case.question,
                     "factory_score": fv.score,
                     "human_score": hv.score,
-                    "why": f"Human passed={hv.passed} ({hv.failure_category or 'ok'}) vs Factory passed={fv.passed} ({fv.failure_category or 'ok'})",
+                    "why": (
+                        f"Human passed={hv.passed} ({hv.failure_category or 'ok'}) "
+                        f"vs Factory passed={fv.passed} ({fv.failure_category or 'ok'}), pairwise={pw_winner}"
+                    ),
                 }
             )
         else:

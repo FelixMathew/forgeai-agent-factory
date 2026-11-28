@@ -60,29 +60,34 @@ def _extract_headings_from_text(text: str, limit: int = 12) -> list[str]:
 def _load_pdf(path: Path, rel_path: str) -> LoadedDocument:
     sections: list[LoadedSection] = []
     full_text_parts: list[str] = []
-    doc = fitz.open(str(path))
-    page_count = len(doc)
-
-    for page_idx in range(page_count):
-        page = doc.load_page(page_idx)
-        text = page.get_text("text") or ""
-        if len(text.strip()) < 30:
-            # Fallback to pdfplumber for table-heavy pages
+    plumber_doc = None
+    try:
+        with fitz.open(str(path)) as doc:
+            page_count = len(doc)
+            for page_idx in range(page_count):
+                page = doc.load_page(page_idx)
+                text = page.get_text("text") or ""
+                if len(text.strip()) < 30:
+                    # Fallback lazily once per PDF for table-heavy/scanned-text pages
+                    try:
+                        if plumber_doc is None:
+                            plumber_doc = pdfplumber.open(str(path))
+                        if page_idx < len(plumber_doc.pages):
+                            p_text = plumber_doc.pages[page_idx].extract_text() or ""
+                            if len(p_text.strip()) > len(text.strip()):
+                                text = p_text
+                    except Exception:
+                        pass
+                cleaned = re.sub(r"\n{3,}", "\n\n", text).strip()
+                if cleaned:
+                    sections.append(LoadedSection(label=f"Page {page_idx + 1}", text=cleaned))
+                    full_text_parts.append(cleaned)
+    finally:
+        if plumber_doc is not None:
             try:
-                with pdfplumber.open(str(path)) as plumber_doc:
-                    if page_idx < len(plumber_doc.pages):
-                        p_page = plumber_doc.pages[page_idx]
-                        p_text = p_page.extract_text() or ""
-                        if len(p_text.strip()) > len(text.strip()):
-                            text = p_text
+                plumber_doc.close()
             except Exception:
                 pass
-        cleaned = re.sub(r"\n{3,}", "\n\n", text).strip()
-        if cleaned:
-            sections.append(LoadedSection(label=f"Page {page_idx + 1}", text=cleaned))
-            full_text_parts.append(cleaned)
-
-    doc.close()
     joined = "\n\n".join(full_text_parts)
     # Build multi-section preview spanning head + middle/tail so late sections aren't invisible to Groundability Guard
     if len(joined) <= 1800:

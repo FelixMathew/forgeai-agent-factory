@@ -9,6 +9,7 @@ from typing import Callable, Optional
 from forgeai.config import FactoryBudgetConfig
 from forgeai.llm.client import BudgetExceededError, LLMClient
 from forgeai.pipeline.judge import evaluate_single_case
+from forgeai.pipeline.reporter import compute_scorecard
 from forgeai.prompts.optimizer import CRITIC_PATCH_SYSTEM, CRITIC_PATCH_USER
 from forgeai.runtime.agent_runner import AgentRunner
 from forgeai.schemas.models import (
@@ -18,55 +19,6 @@ from forgeai.schemas.models import (
     JudgeVerdict,
     OptimizationChange,
 )
-
-
-def compute_scorecard(
-    iteration: int,
-    label: str,
-    verdicts: list[JudgeVerdict],
-) -> IterationScorecard:
-    total = len(verdicts)
-    if total == 0:
-        return IterationScorecard(
-            iteration=iteration,
-            label=label,
-            total_cases=0,
-            passed_cases=0,
-            overall_pass_rate=0.0,
-            mean_score=0.0,
-            grounding_rate=0.0,
-            refusal_accuracy=0.0,
-            contract_compliance_rate=0.0,
-        )
-
-    passed = sum(1 for v in verdicts if v.passed)
-    cat_groups: dict[str, list[JudgeVerdict]] = {}
-    for v in verdicts:
-        cat_groups.setdefault(v.category, []).append(v)
-
-    cat_pass_rates = {
-        cat: round(sum(1 for x in items if x.passed) / len(items), 3)
-        for cat, items in cat_groups.items()
-    }
-    fail_counts = dict(
-        Counter(v.failure_category for v in verdicts if not v.passed and v.failure_category)
-    )
-
-    return IterationScorecard(
-        iteration=iteration,
-        label=label,
-        total_cases=total,
-        passed_cases=passed,
-        overall_pass_rate=round(passed / total, 4),
-        mean_score=round(sum(v.score for v in verdicts) / total, 4),
-        grounding_rate=round(sum(1 for v in verdicts if v.grounded) / total, 4),
-        refusal_accuracy=round(sum(1 for v in verdicts if v.refusal_correct) / total, 4),
-        contract_compliance_rate=round(sum(1 for v in verdicts if v.contract_compliant) / total, 4),
-        category_pass_rates=cat_pass_rates,
-        failure_counts=fail_counts,
-        mean_latency_s=round(sum(v.latency_seconds for v in verdicts) / total, 3),
-        tokens_used=sum(v.tokens_used for v in verdicts),
-    )
 
 
 def evaluate_agent(
@@ -145,8 +97,16 @@ def _apply_targeted_prompt_fix(
             "Strengthen strict extraction rules, forbid unverified numbers, and lower temperature to 0.0."
         )
     elif category == "wrong_refusal":
-        under_refusals = [f for f in failures if not f.deterministic_checks.get("refusal_detected", False)]
-        over_refusals = [f for f in failures if f.deterministic_checks.get("refusal_detected", False)]
+        under_refusals = [
+            f
+            for f in failures
+            if not f.deterministic_checks.get("effective_refusal", f.deterministic_checks.get("refusal_detected", False))
+        ]
+        over_refusals = [
+            f
+            for f in failures
+            if f.deterministic_checks.get("effective_refusal", f.deterministic_checks.get("refusal_detected", False))
+        ]
         if len(under_refusals) >= len(over_refusals):
             diagnosis = (
                 "Under-refusal: agent attempted to answer out-of-scope questions instead of refusing. "

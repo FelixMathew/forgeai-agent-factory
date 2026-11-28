@@ -136,20 +136,3 @@ def render_tool_registry_panel(tools: list[str]) -> None:
         """,
         unsafe_allow_html=True,
     )
-
-
-def render_status_pill(provider: str, model: str, health_state: dict | None) -> str:
-    if health_state is None:
-        dot_color = "#94A3B8"
-        status_label = f"{provider} · {model} (unchecked)"
-    elif health_state.get("ok"):
-        dot_color = "#16A34A"
-        status_label = f"{provider} · {model} (connected)"
-    else:
-        dot_color = "#DC2626"
-        status_label = f"{provider} · {model} (offline)"
-    return (
-        f'<div class="forge-status-chip">'
-        f'<span class="forge-dot" style="background:{dot_color};"></span>'
-        f'<span>{html.escape(status_label)}</span></div>'
-    )

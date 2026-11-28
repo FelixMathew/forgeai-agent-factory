@@ -97,8 +97,12 @@ def evaluate_single_case(
     ]
 
     # Deterministic check 4: Novel unbacked numbers check (catches numeric hallucination)
+    # Include cited chunk filenames & section labels so UUID/date filenames or page numbers don't trigger false positives
+    meta_blob = "\n".join(
+        f"{c.get('source_file', '')} {c.get('section_label', '')}" for c in response.retrieved_chunks
+    )
     ans_nums = _extract_meaningful_numbers(response.answer)
-    allowed_nums = _extract_meaningful_numbers(f"{case.question}\n{evidence_blob}")
+    allowed_nums = _extract_meaningful_numbers(f"{case.question}\n{meta_blob}\n{evidence_blob}")
     novel_nums = sorted(ans_nums - allowed_nums)
 
     # Deterministic check 5: Fact coverage baseline
@@ -263,6 +267,7 @@ def evaluate_single_case(
 
     det_checks = {
         "refusal_detected": refusal_detected,
+        "effective_refusal": effective_refusal,
         "source_retrieval_recall": round(source_recall, 3),
         "context_fact_coverage": round(context_fact_coverage, 3),
         "det_fact_coverage": round(det_fact_cov, 3),

@@ -7,7 +7,6 @@ from forgeai.ui.components import (
     render_section_label,
     render_sidebar_brand,
     render_sidebar_section_label,
-    render_status_pill,
     render_tool_registry_panel,
 )
 from forgeai.ui.theme import DESIGN_TOKENS, inject_enterprise_css
@@ -21,6 +20,5 @@ __all__ = [
     "render_section_label",
     "render_sidebar_brand",
     "render_sidebar_section_label",
-    "render_status_pill",
     "render_tool_registry_panel",
 ]

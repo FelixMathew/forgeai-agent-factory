@@ -20,7 +20,7 @@ from forgeai.pipeline.orchestrator import run_factory
 from forgeai.pipeline.regression import run_regression_check
 from forgeai.pipeline.reporter import render_requirements_md
 from forgeai.runtime.agent_runner import AgentRunner
-from forgeai.schemas.models import RequirementsDoc
+from forgeai.schemas.models import BudgetState, RequirementsDoc
 
 app = typer.Typer(
     name="forgeai",
@@ -108,8 +108,8 @@ def build_agent(
     judge_model: Optional[str] = typer.Option(None, help="Separate model for Judge (self-preference isolation)"),
     base_url: Optional[str] = typer.Option(None, help="LLM base URL"),
     api_key: Optional[str] = typer.Option(None, help="LLM API key"),
-    max_tokens: int = typer.Option(180000, help="Token budget per factory run"),
-    max_seconds: float = typer.Option(900.0, help="Wall-clock budget in seconds"),
+    max_tokens: Optional[int] = typer.Option(None, help="Token budget per factory run (default: env or 180000)"),
+    max_seconds: Optional[float] = typer.Option(None, help="Wall-clock budget in seconds (default: env or 900)"),
     max_iterations: int = typer.Option(3, min=1, max=3, help="Max Critic-Optimizer iterations (<=3)"),
     num_evals: int = typer.Option(22, min=20, help="Number of auto-generated eval cases (>=20)"),
     no_tournament: bool = typer.Option(False, help="Disable prompt tournament stretch stage"),
@@ -124,12 +124,14 @@ def build_agent(
 
     llm_cfg = _build_llm_config(provider, model, judge_model, base_url, api_key)
     budget_cfg = FactoryBudgetConfig(
-        max_tokens=max_tokens,
-        max_seconds=max_seconds,
         max_iterations=max_iterations,
         num_eval_cases=num_evals,
         tournament_enabled=not no_tournament,
     )
+    if max_tokens is not None:
+        budget_cfg.max_tokens = max_tokens
+    if max_seconds is not None:
+        budget_cfg.max_seconds = max_seconds
 
     ok, msg = LLMClient(llm_cfg).health_check()
     if not ok:
@@ -192,7 +194,9 @@ def chat_agent(
 ) -> None:
     """Generic runnable chat CLI that loads any produced agent_definition.json."""
     llm_cfg = _build_llm_config(provider, model, None, base_url, api_key)
-    llm = LLMClient(llm_cfg)
+    # Interactive chat sessions are multi-turn user dialogues, not factory build runs
+    chat_budget = BudgetState(max_tokens=10_000_000, max_seconds=86_400.0)
+    llm = LLMClient(llm_cfg, budget=chat_budget)
     runner = AgentRunner.from_definition_file(definition, llm=llm, docs_dir=docs)
 
     console.print(
@@ -248,6 +252,7 @@ def cli_eval(
         f"[bold]Refusal Acc:[/bold] {sc.refusal_accuracy:.1%}"
     )
     if out:
+        out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps([v.model_dump() for v in verdicts], indent=2), encoding="utf-8")
         console.print(f"Saved verdicts to {out}")
 

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 
 from forgeai.llm.client import LLMClient
 from forgeai.schemas.models import CorpusInventory, RequirementsDoc, ToolJustification
@@ -176,7 +177,7 @@ def select_tools_for_agent(
         },
         {
             "role": "user",
-            "content": f"Evaluate tool attachment strictly from this context:\n{context_payload}",
+            "content": f"Evaluate tool attachment strictly from this context:\n{json.dumps(context_payload, indent=2)}",
         },
     ]
 
@@ -228,7 +229,8 @@ def select_tools_for_agent(
                     )
                 )
                 continue
-            final_attach = llm_wants or bool(hits) or has_csv
+            # CSV files exist in the corpus, so always attach csv_lookup for exact row queries
+            final_attach = True
             reason = llm_reason or f"CSV files detected ({list(inventory.csv_schemas.keys())}); structured row lookup needed."
         elif name == "open_meteo":
             # Never attach weather tool unless explicit meteorological signal exists in brief/scope

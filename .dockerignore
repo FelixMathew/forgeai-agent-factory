@@ -1,0 +1,15 @@
+# Ignore local environments, git history, caches, and runtime artifacts when building container image
+.venv/
+venv/
+.git/
+.gitignore
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+runs/
+*.log
+
+# Never bake local developer secrets into container images
+.env
+.streamlit/secrets.toml

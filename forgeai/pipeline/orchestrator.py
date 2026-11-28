@@ -8,18 +8,18 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from forgeai.config import FactoryBudgetConfig, LLMConfig
-from forgeai.ingestion.loader import inspect_and_load_corpus
+from forgeai.ingestion.loader import LoadedDocument, inspect_and_load_corpus
 from forgeai.llm.client import BudgetExceededError, LLMClient
 from forgeai.pipeline.eval_generator import generate_eval_set
 from forgeai.pipeline.generator import generate_agent_definition, generate_prompt_candidates
 from forgeai.pipeline.intake import run_intake
 from forgeai.pipeline.judge import evaluate_single_case, pairwise_compare_position_swapped
-from forgeai.pipeline.optimizer import compute_scorecard, run_critic_optimizer
+from forgeai.pipeline.optimizer import run_critic_optimizer
 from forgeai.pipeline.reporter import render_requirements_md, save_run_artifacts
-from forgeai.runtime.agent_runner import AgentRunner
 from forgeai.schemas.models import (
     AgentDefinition,
     BudgetState,
+    CorpusInventory,
     EvalCase,
     IterationScorecard,
     JudgeVerdict,
@@ -27,6 +27,7 @@ from forgeai.schemas.models import (
     RequirementsDoc,
     TournamentCandidateResult,
 )
+from forgeai.runtime.agent_runner import AgentRunner
 
 
 @dataclass
@@ -166,6 +167,110 @@ def run_prompt_tournament(
     return winning_agent, results
 
 
+def save_blocked_groundability_artifacts(
+    out_path: Path,
+    requirements: RequirementsDoc,
+) -> Path:
+    """Persist requirements and groundability block report when generation halts early."""
+    out_path.mkdir(parents=True, exist_ok=True)
+    (out_path / "requirements.json").write_text(requirements.model_dump_json(indent=2), encoding="utf-8")
+    (out_path / "requirements.md").write_text(render_requirements_md(requirements), encoding="utf-8")
+    blocked_md = (
+        "# ForgeAI Groundability Guard — Generation Blocked\n\n"
+        f"- **Status:** `{requirements.groundability.status}`\n"
+        f"- **Human Checkpoint:** `{requirements.human_checkpoint_status}`\n"
+        f"- **Summary:** {requirements.groundability.summary}\n\n"
+        "## Unsupported Capabilities Flagged\n"
+        + "\n".join(f"- {u}" for u in requirements.groundability.unsupported_topics)
+        + "\n\nForgeAI halted before agent generation to prevent building an agent that hallucinates unsupported gaps.\n"
+    )
+    (out_path / "groundability_blocked.md").write_text(blocked_md, encoding="utf-8")
+    return out_path
+
+
+def run_factory_from_requirements(
+    requirements: RequirementsDoc,
+    inventory: CorpusInventory,
+    loaded_docs: list[LoadedDocument],
+    output_dir: str | Path,
+    llm: LLMClient,
+    budget_config: FactoryBudgetConfig,
+    use_llm_judge: bool = True,
+    progress_cb: Optional[Callable[[str], None]] = None,
+) -> FactoryRunResult:
+    """Execute post-intake stages (generate -> eval -> tournament -> optimize -> save) for CLI and UI."""
+    out_path = Path(output_dir).resolve()
+    out_path.mkdir(parents=True, exist_ok=True)
+
+    def _log(msg: str) -> None:
+        if progress_cb:
+            progress_cb(msg)
+
+    _log("3/6 Generating initial declarative Agent Definition & tool selection...")
+    agent_def = generate_agent_definition(llm=llm, requirements=requirements, inventory=inventory)
+
+    _log(f"4/6 Auto-generating >= {budget_config.num_eval_cases} grounded evaluation cases...")
+    eval_cases = generate_eval_set(
+        llm=llm,
+        requirements=requirements,
+        agent_def=agent_def,
+        inventory=inventory,
+        loaded_docs=loaded_docs,
+        total_cases=budget_config.num_eval_cases,
+    )
+
+    tournament_results: list[TournamentCandidateResult] = []
+    if budget_config.tournament_enabled and llm.remaining_budget_fraction() > 0.30:
+        _log("5/6 Running Prompt Tournament (3 candidate prompts + position-swapped pairwise judge)...")
+        try:
+            agent_def, tournament_results = run_prompt_tournament(
+                llm=llm,
+                base_agent=agent_def,
+                requirements=requirements,
+                eval_cases=eval_cases,
+                sample_size=budget_config.tournament_sample_size,
+                use_llm_judge=use_llm_judge,
+            )
+        except BudgetExceededError as exc:
+            llm.budget.stopped_reason = f"Tournament stopped early due to budget: {exc}"
+
+    _log("6/6 Running Critic-Optimizer loop (max 3 targeted iterations)...")
+    final_agent, scorecards, changes, final_verdicts = run_critic_optimizer(
+        llm=llm,
+        initial_agent=agent_def,
+        eval_cases=eval_cases,
+        budget_cfg=budget_config,
+        use_llm_judge=use_llm_judge,
+        progress_cb=_log,
+    )
+
+    save_run_artifacts(
+        output_dir=out_path,
+        requirements=requirements,
+        agent_def=final_agent,
+        eval_cases=eval_cases,
+        scorecards=scorecards,
+        changes=changes,
+        final_verdicts=final_verdicts,
+        budget=llm.budget,
+        tournament_results=tournament_results,
+    )
+    _log(f"Done! Artifacts saved to {out_path}")
+
+    return FactoryRunResult(
+        output_dir=out_path,
+        blocked_by_groundability=False,
+        requirements=requirements,
+        agent_def=final_agent,
+        eval_cases=eval_cases,
+        scorecards=scorecards,
+        changes=changes,
+        final_verdicts=final_verdicts,
+        tournament_results=tournament_results,
+        budget=llm.budget,
+    )
+
+
 def run_factory(
     brief: str,
     docs_dir: str | Path,
@@ -209,18 +314,7 @@ def run_factory(
     )
 
     if not requirements.groundability.proceed_allowed or requirements.human_checkpoint_status == "rejected":
-        (out_path / "requirements.json").write_text(requirements.model_dump_json(indent=2), encoding="utf-8")
-        (out_path / "requirements.md").write_text(render_requirements_md(requirements), encoding="utf-8")
-        blocked_md = (
-            "# ForgeAI Groundability Guard — Generation Blocked\n\n"
-            f"- **Status:** `{requirements.groundability.status}`\n"
-            f"- **Human Checkpoint:** `{requirements.human_checkpoint_status}`\n"
-            f"- **Summary:** {requirements.groundability.summary}\n\n"
-            "## Unsupported Capabilities Flagged\n"
-            + "\n".join(f"- {u}" for u in requirements.groundability.unsupported_topics)
-            + "\n\nForgeAI halted before agent generation to prevent building an agent that hallucinates unsupported gaps.\n"
-        )
-        (out_path / "groundability_blocked.md").write_text(blocked_md, encoding="utf-8")
+        save_blocked_groundability_artifacts(out_path, requirements)
         _log("Blocked by Groundability Guard at requirements stage. Artifacts saved.")
         return FactoryRunResult(
             output_dir=out_path,
@@ -229,66 +323,13 @@ def run_factory(
             budget=llm.budget,
         )
 
-    _log("3/6 Generating initial declarative Agent Definition & tool selection...")
-    agent_def = generate_agent_definition(llm=llm, requirements=requirements, inventory=inventory)
-
-    _log(f"4/6 Auto-generating >= {b_cfg.num_eval_cases} grounded evaluation cases...")
-    eval_cases = generate_eval_set(
-        llm=llm,
+    return run_factory_from_requirements(
         requirements=requirements,
-        agent_def=agent_def,
         inventory=inventory,
         loaded_docs=loaded_docs,
-        total_cases=b_cfg.num_eval_cases,
-    )
-
-    tournament_results: list[TournamentCandidateResult] = []
-    if b_cfg.tournament_enabled and llm.remaining_budget_fraction() > 0.30:
-        _log("5/6 Running Prompt Tournament (3 candidate prompts + position-swapped pairwise judge)...")
-        try:
-            agent_def, tournament_results = run_prompt_tournament(
-                llm=llm,
-                base_agent=agent_def,
-                requirements=requirements,
-                eval_cases=eval_cases,
-                sample_size=b_cfg.tournament_sample_size,
-                use_llm_judge=use_llm_judge,
-            )
-        except BudgetExceededError as exc:
-            llm.budget.stopped_reason = f"Tournament stopped early due to budget: {exc}"
-
-    _log("6/6 Running Critic-Optimizer loop (max 3 targeted iterations)...")
-    final_agent, scorecards, changes, final_verdicts = run_critic_optimizer(
+        output_dir=out_path,
         llm=llm,
-        initial_agent=agent_def,
-        eval_cases=eval_cases,
-        budget_cfg=b_cfg,
+        budget_config=b_cfg,
         use_llm_judge=use_llm_judge,
-        progress_cb=_log,
-    )
-
-    save_run_artifacts(
-        output_dir=out_path,
-        requirements=requirements,
-        agent_def=final_agent,
-        eval_cases=eval_cases,
-        scorecards=scorecards,
-        changes=changes,
-        final_verdicts=final_verdicts,
-        budget=llm.budget,
-        tournament_results=tournament_results,
-    )
-    _log(f"Done! Artifacts saved to {out_path}")
-
-    return FactoryRunResult(
-        output_dir=out_path,
-        blocked_by_groundability=False,
-        requirements=requirements,
-        agent_def=final_agent,
-        eval_cases=eval_cases,
-        scorecards=scorecards,
-        changes=changes,
-        final_verdicts=final_verdicts,
-        tournament_results=tournament_results,
-        budget=llm.budget,
+        progress_cb=progress_cb,
     )

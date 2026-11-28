@@ -43,8 +43,9 @@ def _eval_node(node: ast.AST) -> float | int:
     if isinstance(node, ast.BinOp) and type(node.op) in _BIN_OPS:
         left = _eval_node(node.left)
         right = _eval_node(node.right)
-        if isinstance(node.op, ast.Pow) and abs(right) > 100:
-            raise ValueError("Exponent too large.")
+        if isinstance(node.op, ast.Pow):
+            if abs(right) > 100 or (right > 0 and right * math.log10(max(2.0, abs(left))) > 50):
+                raise ValueError("Exponent magnitude too large.")
         return _BIN_OPS[type(node.op)](left, right)
     if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY_OPS:
         return _UNARY_OPS[type(node.op)](_eval_node(node.operand))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -14,13 +15,13 @@ from forgeai.config import DEFAULT_DEMOS_DIR, DEFAULT_RUNS_DIR, PROJECT_ROOT, Fa
 from forgeai.ingestion.loader import inspect_and_load_corpus
 from forgeai.llm.client import LLMClient
 from forgeai.pipeline.baseline import compare_factory_vs_human
-from forgeai.pipeline.eval_generator import generate_eval_set
-from forgeai.pipeline.generator import generate_agent_definition
 from forgeai.pipeline.intake import run_intake
-from forgeai.pipeline.optimizer import compute_scorecard, run_critic_optimizer
-from forgeai.pipeline.orchestrator import run_prompt_tournament
+from forgeai.pipeline.orchestrator import (
+    run_factory_from_requirements,
+    save_blocked_groundability_artifacts,
+)
 from forgeai.pipeline.regression import render_regression_md, run_regression_check
-from forgeai.pipeline.reporter import render_requirements_md, save_run_artifacts
+from forgeai.pipeline.reporter import compute_scorecard, render_requirements_md
 from forgeai.runtime.agent_runner import AgentRunner
 from forgeai.schemas.models import (
     AgentDefinition,
@@ -38,7 +39,6 @@ from forgeai.ui import (
     render_section_label,
     render_sidebar_brand,
     render_sidebar_section_label,
-    render_status_pill,
     render_tool_registry_panel,
 )
 
@@ -52,6 +52,18 @@ st.set_page_config(
 inject_enterprise_css()
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # Matches [server] maxUploadSize = 25
+
+
+def _sanitize_run_name(name: str, fallback: str = "custom_run") -> str:
+    """Restrict workspace run directory names to safe single-segment slugs."""
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", name.strip()).strip("._")
+    return cleaned or fallback
+
+
+def _safe_upload_name(raw_name: str) -> str:
+    """Strip any directory components from browser-provided upload filenames."""
+    base = Path(raw_name).name
+    return re.sub(r"[^A-Za-z0-9._ -]+", "_", base) or "uploaded_file"
 
 
 def _get_secret(key: str, default: str) -> str:
@@ -409,11 +421,11 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                     if oversized:
                         st.error(f"File(s) exceed the 25 MB limit: {', '.join(oversized)}")
                     else:
-                        safe_run = run_name.strip() or st.session_state["default_run_name"]
+                        safe_run = _sanitize_run_name(run_name, st.session_state["default_run_name"])
                         upload_dir = DEFAULT_RUNS_DIR / safe_run / "docs"
                         upload_dir.mkdir(parents=True, exist_ok=True)
                         for uf in uploaded_files:
-                            (upload_dir / uf.name).write_bytes(uf.getvalue())
+                            (upload_dir / _safe_upload_name(uf.name)).write_bytes(uf.getvalue())
                         docs_path_str = str(upload_dir)
                         st.success(f"Uploaded {len(uploaded_files)} file(s) to `{upload_dir}`.")
 
@@ -475,7 +487,7 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
             if not brief_input.strip() or not docs_path_str:
                 st.error("Please provide both a brief and source documents.")
             else:
-                out_dir = DEFAULT_RUNS_DIR / (run_name.strip() or "custom_run") / "artifacts"
+                out_dir = DEFAULT_RUNS_DIR / _sanitize_run_name(run_name) / "artifacts"
                 status_box = st.status("Running ForgeAI Autonomous Pipeline...", expanded=True)
                 budget = BudgetState(max_tokens=budget_cfg.max_tokens, max_seconds=budget_cfg.max_seconds)
                 llm = LLMClient(config=llm_cfg, budget=budget)
@@ -492,46 +504,24 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                         strict_groundability=strict_guard,
                     )
                     if not req.groundability.proceed_allowed:
-                        out_dir.mkdir(parents=True, exist_ok=True)
-                        (out_dir / "requirements.json").write_text(req.model_dump_json(indent=2), encoding="utf-8")
-                        (out_dir / "requirements.md").write_text(render_requirements_md(req), encoding="utf-8")
+                        save_blocked_groundability_artifacts(out_dir, req)
                         status_box.update(label="Blocked by Groundability Guard", state="error")
                         st.error(f"Groundability Guard halted generation: {req.groundability.summary}")
                         st.markdown(render_requirements_md(req))
                     else:
-                        status_box.write(f"Groundability: `{req.groundability.status}`. Generating agent & tools...")
-                        agent_def = generate_agent_definition(llm, req, inv)
-                        status_box.write(
-                            f"Selected tools: `{agent_def.tools}`. Generating >= {budget_cfg.num_eval_cases} eval cases..."
-                        )
-                        eval_cases = generate_eval_set(
-                            llm, req, agent_def, inv, loaded_docs, total_cases=budget_cfg.num_eval_cases
-                        )
-                        t_results = []
-                        if budget_cfg.tournament_enabled:
-                            status_box.write("Running 3-prompt tournament (position-swapped pairwise judge)...")
-                            agent_def, t_results = run_prompt_tournament(
-                                llm,
-                                agent_def,
-                                req,
-                                eval_cases,
-                                sample_size=budget_cfg.tournament_sample_size,
-                                use_llm_judge=use_llm_judge,
-                            )
-                        status_box.write("Running Critic–Optimizer loop (max 3 iterations)...")
-                        final_agent, scorecards, changes, verdicts = run_critic_optimizer(
-                            llm,
-                            agent_def,
-                            eval_cases,
-                            budget_cfg,
+                        status_box.write(f"Groundability: `{req.groundability.status}`. Building & optimizing agent...")
+                        res = run_factory_from_requirements(
+                            requirements=req,
+                            inventory=inv,
+                            loaded_docs=loaded_docs,
+                            output_dir=out_dir,
+                            llm=llm,
+                            budget_config=budget_cfg,
                             use_llm_judge=use_llm_judge,
                             progress_cb=lambda m: status_box.write(m),
                         )
-                        save_run_artifacts(
-                            out_dir, req, final_agent, eval_cases, scorecards, changes, verdicts, llm.budget, t_results
-                        )
                         st.session_state["active_artifact_dir"] = str(out_dir)
-                        delivered_sc = compute_scorecard(0, "delivered", verdicts)
+                        delivered_sc = compute_scorecard(0, "delivered", res.final_verdicts)
                         status_box.update(label="ForgeAI Build Complete", state="complete")
                         st.success(
                             f"Agent built & verified. Final Pass Rate: {delivered_sc.overall_pass_rate:.1%} "
@@ -561,22 +551,28 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
             if not brief_input.strip() or not docs_path_str:
                 st.error("Please provide both a brief and source documents.")
             else:
-                with st.spinner("Inspecting documents & running Intake Interviewer..."):
-                    llm = LLMClient(config=llm_cfg)
-                    inv, loaded_docs = inspect_and_load_corpus(docs_path_str)
-                    req = run_intake(
-                        llm,
-                        brief_input.strip(),
-                        inv,
-                        loaded_docs,
-                        unattended=True,
-                        strict_groundability=strict_guard,
-                    )
-                    st.session_state["pending_req"] = req.model_dump()
-                    st.session_state["pending_docs_dir"] = docs_path_str
-                    st.session_state["pending_out_dir"] = str(
-                        DEFAULT_RUNS_DIR / (run_name.strip() or "custom_run") / "artifacts"
-                    )
+                try:
+                    with st.spinner("Inspecting documents & running Intake Interviewer..."):
+                        budget = BudgetState(max_tokens=budget_cfg.max_tokens, max_seconds=budget_cfg.max_seconds)
+                        llm = LLMClient(config=llm_cfg, budget=budget)
+                        inv, loaded_docs = inspect_and_load_corpus(docs_path_str)
+                        req = run_intake(
+                            llm,
+                            brief_input.strip(),
+                            inv,
+                            loaded_docs,
+                            unattended=True,
+                            strict_groundability=strict_guard,
+                        )
+                        pending_out = DEFAULT_RUNS_DIR / _sanitize_run_name(run_name) / "artifacts"
+                        if not req.groundability.proceed_allowed:
+                            save_blocked_groundability_artifacts(pending_out, req)
+                        st.session_state["pending_req"] = req.model_dump()
+                        st.session_state["pending_docs_dir"] = docs_path_str
+                        st.session_state["pending_out_dir"] = str(pending_out)
+                        st.session_state["pending_tokens_used"] = llm.budget.tokens_used
+                except Exception as exc:
+                    st.error(f"Intake step failed: {exc}")
 
         if "pending_req" in st.session_state:
             req_obj = RequirementsDoc.model_validate(st.session_state["pending_req"])
@@ -633,47 +629,34 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                         req_obj.human_checkpoint_status = "edited"
                         out_dir = Path(st.session_state["pending_out_dir"])
                         docs_p = st.session_state["pending_docs_dir"]
-                        with st.status("Generating, Evaluating & Optimizing Approved Agent...", expanded=True) as sb:
-                            budget = BudgetState(max_tokens=budget_cfg.max_tokens, max_seconds=budget_cfg.max_seconds)
-                            llm = LLMClient(config=llm_cfg, budget=budget)
-                            inv, loaded_docs = inspect_and_load_corpus(docs_p)
-                            agent_def = generate_agent_definition(llm, req_obj, inv)
-                            eval_cases = generate_eval_set(
-                                llm, req_obj, agent_def, inv, loaded_docs, total_cases=budget_cfg.num_eval_cases
+                        prior_tokens = int(st.session_state.get("pending_tokens_used", 0))
+                        sb = st.status("Generating, Evaluating & Optimizing Approved Agent...", expanded=True)
+                        try:
+                            budget = BudgetState(
+                                max_tokens=budget_cfg.max_tokens,
+                                max_seconds=budget_cfg.max_seconds,
+                                tokens_used=prior_tokens,
                             )
-                            t_results = []
-                            if budget_cfg.tournament_enabled:
-                                agent_def, t_results = run_prompt_tournament(
-                                    llm,
-                                    agent_def,
-                                    req_obj,
-                                    eval_cases,
-                                    sample_size=budget_cfg.tournament_sample_size,
-                                    use_llm_judge=use_llm_judge,
-                                )
-                            final_agent, scorecards, changes, verdicts = run_critic_optimizer(
-                                llm,
-                                agent_def,
-                                eval_cases,
-                                budget_cfg,
+                            llm = LLMClient(config=llm_cfg, budget=budget)
+                            llm.reset_timer()
+                            inv, loaded_docs = inspect_and_load_corpus(docs_p)
+                            res = run_factory_from_requirements(
+                                requirements=req_obj,
+                                inventory=inv,
+                                loaded_docs=loaded_docs,
+                                output_dir=out_dir,
+                                llm=llm,
+                                budget_config=budget_cfg,
                                 use_llm_judge=use_llm_judge,
                                 progress_cb=lambda m: sb.write(m),
                             )
-                            save_run_artifacts(
-                                out_dir,
-                                req_obj,
-                                final_agent,
-                                eval_cases,
-                                scorecards,
-                                changes,
-                                verdicts,
-                                llm.budget,
-                                t_results,
-                            )
                             st.session_state["active_artifact_dir"] = str(out_dir)
-                            delivered_sc = compute_scorecard(0, "delivered", verdicts)
+                            delivered_sc = compute_scorecard(0, "delivered", res.final_verdicts)
                             sb.update(label="Approved Agent Built", state="complete")
                             st.success(f"Built & verified. Pass rate: {delivered_sc.overall_pass_rate:.1%}")
+                        except Exception as exc:
+                            sb.update(label="Build Failed", state="error")
+                            st.error(f"Error: {exc}")
 
 
 def _render_chat_runner_tab(llm_cfg: LLMConfig) -> None:
@@ -883,12 +866,19 @@ def _render_regression_lab_tab(llm_cfg: LLMConfig, use_llm_judge: bool) -> None:
                 "Upload Human Baseline agent_definition.json", type=["json"], key="hum_up"
             )
             if st.button("Run Head-to-Head Baseline Eval", key="btn_baseline_eval") and human_def_file:
-                tmp_h = target_art / "uploaded_human_baseline.json"
-                tmp_h.write_bytes(human_def_file.getvalue())
-                llm = LLMClient(config=llm_cfg)
-                with st.spinner("Evaluating Factory vs Human Baseline..."):
-                    compare_factory_vs_human(target_art, tmp_h, llm=llm, use_llm_judge=use_llm_judge)
-                st.markdown((target_art / "baseline_comparison.md").read_text(encoding="utf-8"))
+                if len(human_def_file.getvalue()) > MAX_UPLOAD_BYTES:
+                    st.error("Human baseline JSON exceeds the 25 MB upload limit.")
+                else:
+                    try:
+                        AgentDefinition.model_validate_json(human_def_file.getvalue().decode("utf-8"))
+                        tmp_h = target_art / "uploaded_human_baseline.json"
+                        tmp_h.write_bytes(human_def_file.getvalue())
+                        llm = LLMClient(config=llm_cfg)
+                        with st.spinner("Evaluating Factory vs Human Baseline..."):
+                            compare_factory_vs_human(target_art, tmp_h, llm=llm, use_llm_judge=use_llm_judge)
+                        st.markdown((target_art / "baseline_comparison.md").read_text(encoding="utf-8"))
+                    except Exception as exc:
+                        st.error(f"Baseline comparison failed: {exc}")
 
     with col_b:
         with st.container(border=True):
@@ -918,14 +908,21 @@ def _render_regression_lab_tab(llm_cfg: LLMConfig, use_llm_judge: bool) -> None:
                 key="reg_files",
             )
             if st.button("Run Regression Suite", key="btn_run_regress") and mod_files:
-                reg_docs_dir = DEFAULT_RUNS_DIR / f"reg_{int(time.time())}" / "docs"
-                reg_docs_dir.mkdir(parents=True, exist_ok=True)
-                for mf in mod_files:
-                    (reg_docs_dir / mf.name).write_bytes(mf.getvalue())
-                llm = LLMClient(config=llm_cfg)
-                with st.spinner("Re-indexing updated corpus & running saved eval set..."):
-                    rep = run_regression_check(reg_art, reg_docs_dir, llm=llm, use_llm_judge=use_llm_judge)
-                st.markdown(render_regression_md(rep))
+                oversized_reg = [mf.name for mf in mod_files if len(mf.getvalue()) > MAX_UPLOAD_BYTES]
+                if oversized_reg:
+                    st.error(f"File(s) exceed the 25 MB limit: {', '.join(oversized_reg)}")
+                else:
+                    try:
+                        reg_docs_dir = DEFAULT_RUNS_DIR / f"reg_{int(time.time())}" / "docs"
+                        reg_docs_dir.mkdir(parents=True, exist_ok=True)
+                        for mf in mod_files:
+                            (reg_docs_dir / _safe_upload_name(mf.name)).write_bytes(mf.getvalue())
+                        llm = LLMClient(config=llm_cfg)
+                        with st.spinner("Re-indexing updated corpus & running saved eval set..."):
+                            rep = run_regression_check(reg_art, reg_docs_dir, llm=llm, use_llm_judge=use_llm_judge)
+                        st.markdown(render_regression_md(rep))
+                    except Exception as exc:
+                        st.error(f"Regression run failed: {exc}")
 
 
 def _render_runs_history_view() -> None:

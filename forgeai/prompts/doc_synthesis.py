@@ -11,7 +11,7 @@ Cross-document linkages to include intentionally for multi-doc QA tests:
 - WFH stipend ($450) and expense submission deadline (30 days via Expensify portal) cross-reference IT asset rules."""
 
 DEMO_2_PROCUREMENT_SYNTHESIS_PROMPT = """Synthesize a realistic ship-spares procurement corpus combining structured tabular data + supplier contract PDFs:
-1. `spares_catalogue.csv` — 20 realistic maritime spare parts with columns:
+1. `spares_catalogue.csv` — 18 realistic maritime spare parts with columns:
    `part_id, part_name, category, supplier, unit_price_usd, stock_qty, min_order_qty, lead_time_days, critical_spares, vessel_class`
    Covering main engine injectors, turbocharger seals, fuel purifier gaskets, ballast water UV lamps, bilge separator filters, hydraulic steering valves, radar magnetrons, emergency fire pump impellers.
 2. `nordic_marine_propulsion_terms.pdf` — Supplier master contract & technical sheet for Nordic Marine Propulsion:
