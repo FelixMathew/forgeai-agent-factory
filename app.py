@@ -70,14 +70,13 @@ def _get_secret(key: str, default: str) -> str:
     env_val = os.getenv(key)
     if env_val is not None and env_val != "":
         return env_val
-    local_secrets = PROJECT_ROOT / ".streamlit" / "secrets.toml"
-    home_secrets = Path.home() / ".streamlit" / "secrets.toml"
-    if local_secrets.exists() or home_secrets.exists():
-        try:
-            if key in st.secrets:
-                return str(st.secrets[key])
-        except Exception:
-            pass
+    try:
+        local_secrets = PROJECT_ROOT / ".streamlit" / "secrets.toml"
+        home_secrets = Path.home() / ".streamlit" / "secrets.toml"
+        if (local_secrets.exists() or home_secrets.exists()) and key in st.secrets:
+            return str(st.secrets[key])
+    except Exception:
+        pass
     return default
 
 
