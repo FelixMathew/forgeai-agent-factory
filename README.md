@@ -21,7 +21,7 @@ Building reliable domain-specific AI assistants usually requires manual prompt e
 |---|---|
 | GitHub repository | https://github.com/FelixMathew/forgeai-agent-factory |
 | Demo video (3–8 min) | _add your video URL here_ |
-| Hosted app (Streamlit Community Cloud / HF Spaces) | _add your hosted URL here_ |
+| Hosted app (Streamlit Community Cloud / HF Spaces) | https://forgeai-agent-factory-6a3uou82hfdo5p3bx8xb9r.streamlit.app |
 
 ---
 
