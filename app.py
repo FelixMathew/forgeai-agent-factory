@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -31,6 +33,11 @@ from forgeai.schemas.models import (
     RequirementsDoc,
 )
 from forgeai.tools.registry import TOOL_REGISTRY
+
+for _ui_mod in ("forgeai.ui.theme", "forgeai.ui.components", "forgeai.ui"):
+    if _ui_mod in sys.modules:
+        importlib.reload(sys.modules[_ui_mod])
+
 from forgeai.ui import (
     ICONS,
     get_logo_path,
