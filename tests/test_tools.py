@@ -251,3 +251,46 @@ def test_tool_and_config_validation_edge_cases(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError):
         FactoryBudgetConfig(max_iterations=5)
+
+
+def test_openai_compat_health_check_validates_models_and_surfaces_http_body(monkeypatch) -> None:
+    import httpx
+    from forgeai.llm import client as client_mod
+
+    class _CompatClient:
+        def __init__(self, timeout=None):
+            self.timeout = timeout
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def get(self, url: str, headers=None):
+            req = httpx.Request("GET", url)
+            return httpx.Response(200, request=req, json={"data": [{"id": "llama-3.3-70b-versatile"}]})
+
+        def post(self, url: str, headers=None, json=None):
+            req = httpx.Request("POST", url)
+            resp = httpx.Response(404, request=req, text='{"error":{"message":"model missing","code":"model_not_found"}}')
+            raise httpx.HTTPStatusError("404 Not Found", request=req, response=resp)
+
+    monkeypatch.setattr(client_mod.httpx, "Client", _CompatClient)
+
+    ok_bad, msg_bad = LLMClient(
+        LLMConfig(provider="openai_compatible", base_url="https://api.groq.com/openai/v1", model="missing-model", api_key="k")
+    ).health_check()
+    ok_good, _ = LLMClient(
+        LLMConfig(provider="openai_compatible", base_url="https://api.groq.com/openai/v1", model="llama-3.3-70b-versatile", api_key="k")
+    ).health_check()
+    assert ok_bad is False and "llama-3.3-70b-versatile" in msg_bad
+    assert ok_good is True
+
+    try:
+        LLMClient(
+            LLMConfig(provider="openai_compatible", base_url="https://api.groq.com/openai/v1", model="missing-model", api_key="k")
+        ).chat([{"role": "user", "content": "hi"}])
+        assert False, "Expected RuntimeError"
+    except RuntimeError as exc:
+        assert "model_not_found" in str(exc)

@@ -100,11 +100,29 @@ class LLMClient:
                         return False, f"Ollama running, model '{target}' not found. Available: {models}"
                     return True, f"Ollama ready at {base} with model '{self.config.model}'."
                 else:
-                    headers = {"Authorization": f"Bearer {self.config.api_key}"}
+                    headers = {"Authorization": f"Bearer {self.config.api_key.strip()}"}
                     r = client.get(f"{base}/models", headers=headers)
                     if r.status_code < 400:
-                        return True, f"OpenAI-compatible endpoint reachable at {base} (model={self.config.model})."
-                    return False, f"Endpoint returned HTTP {r.status_code}: {r.text[:200]}"
+                        avail: list[str] = []
+                        try:
+                            data = r.json()
+                            if isinstance(data, dict) and isinstance(data.get("data"), list):
+                                avail = [
+                                    str(m.get("id", "")).strip()
+                                    for m in data["data"]
+                                    if isinstance(m, dict) and m.get("id")
+                                ]
+                        except Exception:
+                            avail = []
+                        target = self.config.model.strip()
+                        if avail and target not in avail:
+                            return (
+                                False,
+                                f"Endpoint reachable at {base}, but model '{target}' was not found for this key. "
+                                f"Available models: {', '.join(avail[:12])}",
+                            )
+                        return True, f"OpenAI-compatible endpoint reachable at {base} (model={target})."
+                    return False, f"Endpoint returned HTTP {r.status_code}: {r.text[:250]}"
         except Exception as exc:
             return False, f"Cannot reach {self.config.provider} at {base}: {exc}"
 
@@ -139,7 +157,13 @@ class LLMClient:
             except BudgetExceededError:
                 raise
             except httpx.HTTPStatusError as exc:
-                last_err = exc
+                body = ""
+                if exc.response is not None:
+                    try:
+                        body = exc.response.text.strip()[:350]
+                    except Exception:
+                        body = ""
+                last_err = RuntimeError(f"{exc} | body={body}") if body else exc
                 status_code = exc.response.status_code if exc.response is not None else 500
                 # Fail fast on non-transient client errors (auth, bad model/endpoint)
                 if 400 <= status_code < 500 and status_code not in {408, 429}:
@@ -201,14 +225,14 @@ class LLMClient:
         max_tokens: int,
         json_mode: bool,
     ) -> LLMResponse:
-        base = self.config.base_url.rstrip("/")
+        base = self.config.base_url.strip().rstrip("/")
         url = f"{base}/chat/completions" if not base.endswith("/chat/completions") else base
         headers = {
-            "Authorization": f"Bearer {self.config.api_key}",
+            "Authorization": f"Bearer {self.config.api_key.strip()}",
             "Content-Type": "application/json",
         }
         payload: dict[str, Any] = {
-            "model": model,
+            "model": model.strip(),
             "messages": messages,
             "temperature": temperature,
             "max_tokens": max_tokens,
