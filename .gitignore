@@ -11,8 +11,9 @@ __pycache__/
 .env
 .streamlit/secrets.toml
 
-# Local temporary scratch / runtime outputs (keep committed demos/artifacts!)
+# Local temporary scratch / runtime outputs & large recordings (keep committed demos/artifacts!)
 runs/
 *.log
+*.mp4
 .DS_Store
 Thumbs.db
