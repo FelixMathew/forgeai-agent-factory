@@ -63,8 +63,14 @@ def inject_enterprise_css() -> None:
     sh = DESIGN_TOKENS["shadows"]
     ctrl = DESIGN_TOKENS["controls"]
 
-    css = f"""
-    <style>
+    st.markdown(
+        '<link rel="preconnect" href="https://fonts.googleapis.com" />'
+        '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />'
+        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />',
+        unsafe_allow_html=True,
+    )
+
+    css = f"""<style>
     :root {{
         --bg-app: {c['bg_app']};
         --bg-surface: {c['bg_surface']};
@@ -101,12 +107,29 @@ def inject_enterprise_css() -> None:
         --focus-ring: {ctrl['focus_ring']};
     }}
 
-    /* Global surface & typography */
+    /* Global surface & macOS-inspired typography */
+    html, body, .stApp,
+    .stApp h1, .stApp h2, .stApp h3, .stApp h4,
+    .stApp p, .stApp label, .stApp input, .stApp textarea, .stApp button,
+    .stApp div[role="tab"], .stApp div[role="radiogroup"], .stApp [role="dialog"],
+    .stApp span:not([data-testid="stIconMaterial"]):not([translate="no"]):not(.forge-tool-chip) {{
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
+    }}
+    .stApp code, .stApp pre, .stApp code span, .forge-tool-chip {{
+        font-family: "SFMono-Regular", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    }}
     html, body, .stApp {{
         background-color: var(--bg-app);
         color: var(--text-primary);
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
         overflow-x: hidden;
+    }}
+    [data-testid="stIconMaterial"] {{
+        font-family: "Material Symbols Rounded", "Material Icons", sans-serif !important;
+        font-size: 17px !important;
+        line-height: 1 !important;
     }}
 
     /* Keep Streamlit top chrome minimal while preserving mobile sidebar drawer button */
@@ -135,14 +158,14 @@ def inject_enterprise_css() -> None:
     }}
     section[data-testid="stSidebar"] > div:first-child {{
         background-color: var(--bg-sidebar);
-        padding-top: 0.72rem;
-        padding-bottom: 1.0rem;
+        padding-top: 0.62rem;
+        padding-bottom: 0.85rem;
     }}
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
-        padding: 0 0.85rem 0.75rem 0.85rem !important;
+        padding: 0 0.85rem 0.65rem 0.85rem !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
-        gap: 0.36rem !important;
+        gap: 0.30rem !important;
     }}
     section[data-testid="stSidebar"] hr {{
         margin: 0.42rem 0 !important;
@@ -246,8 +269,6 @@ def inject_enterprise_css() -> None:
         padding-top: 2px !important;
         padding-bottom: 0 !important;
     }}
-        color: #FFFFFF !important;
-    }}
 
     /* Sidebar Alerts (high-contrast dark text inside semantic alert banner) */
     section[data-testid="stSidebar"] [data-testid="stAlert"],
@@ -339,8 +360,9 @@ def inject_enterprise_css() -> None:
         margin-bottom: 18px;
     }}
 
-    /* Popover triggers in Top Application Bar */
-    .st-key-forge_topbar [data-testid="stPopover"] button {{
+    /* Popover & Dialog triggers in Top Application Bar */
+    .st-key-forge_topbar [data-testid="stPopover"] button,
+    .st-key-forge_topbar [data-testid="stButton"] button {{
         background-color: var(--bg-surface) !important;
         border: 1px solid var(--border-subtle) !important;
         border-radius: var(--radius-md) !important;
@@ -349,10 +371,13 @@ def inject_enterprise_css() -> None:
         padding: 4px 12px !important;
         font-size: 0.82rem !important;
         font-weight: 500 !important;
+        letter-spacing: -0.005em;
         box-shadow: var(--shadow-card) !important;
         white-space: nowrap !important;
+        transition: border-color 140ms ease, background-color 140ms ease;
     }}
-    .st-key-forge_topbar [data-testid="stPopover"] button:hover {{
+    .st-key-forge_topbar [data-testid="stPopover"] button:hover,
+    .st-key-forge_topbar [data-testid="stButton"] button:hover {{
         border-color: var(--border-strong) !important;
         background-color: #F8FAFC !important;
     }}
@@ -398,19 +423,45 @@ def inject_enterprise_css() -> None:
     }}
 
     /* ---------------- Main Header & Tabs ---------------- */
+    .forge-hero-row {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 14px;
+    }}
+    .forge-hero-copy {{
+        min-width: 0;
+        flex: 1 1 auto;
+    }}
+    .forge-hero-art {{
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        opacity: 0.96;
+        pointer-events: none;
+    }}
+    @media (max-width: 820px) {{
+        .forge-hero-art {{
+            display: none;
+        }}
+    }}
     .forge-hero-title {{
-        font-size: 1.75rem;
+        font-size: 1.72rem;
         font-weight: 700;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.028em;
         color: var(--text-primary);
-        line-height: 1.2;
+        line-height: 1.18;
         margin: 0 0 6px 0;
     }}
     .forge-hero-sub {{
-        font-size: 0.94rem;
+        font-size: 0.93rem;
+        font-weight: 400;
+        letter-spacing: -0.005em;
         color: var(--text-secondary);
-        line-height: 1.45;
-        margin: 0 0 18px 0;
+        line-height: 1.5;
+        margin: 0;
     }}
 
     .stTabs [data-baseweb="tab-list"] {{
@@ -457,37 +508,53 @@ def inject_enterprise_css() -> None:
         padding: 2px 2px 4px 2px;
     }}
     .forge-brand-mark {{
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        background: linear-gradient(135deg, #6C5CE7 0%, #5546D4 100%);
+        width: 38px;
+        height: 38px;
+        border-radius: 9px;
+        background: #1E1B3A;
+        border: 1px solid rgba(139, 92, 246, 0.55);
         color: #FFFFFF;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        box-shadow: 0 2px 6px rgba(85, 70, 212, 0.28);
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(85, 70, 212, 0.30);
+    }}
+    .forge-brand-logo {{
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
     }}
     .forge-brand-title {{
-        font-size: 0.98rem;
+        font-size: 1.00rem;
         font-weight: 700;
         color: #F8FAFC;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.015em;
         line-height: 1.15;
     }}
     .forge-brand-sub {{
         font-size: 0.625rem;
-        color: #949BB0;
+        color: #9BA3B8;
         line-height: 1.28;
         margin-top: 2px;
     }}
     .forge-sb-section {{
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         font-size: 0.67rem;
         font-weight: 600;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: #8E96B0;
+        color: #939BB4;
         margin: 4px 0 3px 0;
+    }}
+    .forge-sb-ico {{
+        display: inline-flex;
+        align-items: center;
+        color: #8E7DF2;
     }}
     section[data-testid="stSidebar"] hr {{
         border-color: #2D3246 !important;
@@ -501,9 +568,27 @@ def inject_enterprise_css() -> None:
         gap: 8px;
         margin: 8px 0 3px 0;
     }}
+    .forge-section-left {{
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }}
+    .forge-section-ico {{
+        display: inline-flex;
+        align-items: center;
+        color: var(--accent-primary);
+    }}
+    .forge-hint-ico {{
+        display: inline-flex;
+        align-items: center;
+        color: var(--accent-primary);
+        margin-right: 5px;
+        vertical-align: -2px;
+    }}
     .forge-form-section {{
         font-size: 0.81rem;
         font-weight: 600;
+        letter-spacing: -0.008em;
         color: var(--text-primary);
     }}
     .forge-section-meta {{

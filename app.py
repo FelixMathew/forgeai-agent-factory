@@ -33,9 +33,11 @@ from forgeai.schemas.models import (
 from forgeai.tools.registry import TOOL_REGISTRY
 from forgeai.ui import (
     ICONS,
+    get_logo_path,
     inject_enterprise_css,
     render_card_header,
     render_cta_meta,
+    render_hero_header,
     render_inline_hint,
     render_section_label,
     render_sidebar_brand,
@@ -44,9 +46,11 @@ from forgeai.ui import (
     render_topbar_context,
 )
 
+_PAGE_LOGO = get_logo_path()
+
 st.set_page_config(
     page_title="ForgeAI — Autonomous Agent Factory",
-    page_icon="F",
+    page_icon=str(_PAGE_LOGO) if _PAGE_LOGO else "F",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -112,7 +116,7 @@ def _build_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig, str]:
                 ("Agent Factory", ":material/layers:"),
                 ("Runs & History", ":material/history:"),
                 ("Reports", ":material/bar_chart:"),
-                ("Tools Registry", ":material/widgets:"),
+                ("Tools Registry", ":material/grid_view:"),
             ]
             for idx, (item, mat_icon) in enumerate(nav_items):
                 is_active = st.session_state["nav_section"] == item
@@ -129,7 +133,7 @@ def _build_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig, str]:
                         st.rerun()
 
         st.divider()
-        render_sidebar_section_label("Configuration")
+        render_sidebar_section_label("Configuration", icon_key="cpu")
 
         default_provider = _get_secret("FORGEAI_PROVIDER", "ollama")
         provider = st.selectbox(
@@ -210,7 +214,7 @@ def _build_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig, str]:
                 st.error(res["message"])
 
         st.divider()
-        render_sidebar_section_label("Budget & Factory Settings")
+        render_sidebar_section_label("Budget & Factory Settings", icon_key="sliders")
 
         max_tokens = st.number_input(
             "Max Token Budget",
@@ -235,7 +239,7 @@ def _build_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig, str]:
             value=3,
             key="cfg_max_iters",
         )
-        with st.expander("Eval & Judge Options", expanded=False):
+        with st.expander("Eval & Judge Options", expanded=False, icon=":material/verified_user:"):
             num_evals = st.slider(
                 "Auto-Generated Eval Cases",
                 min_value=20,
@@ -270,6 +274,42 @@ def _build_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig, str]:
     )
     st.session_state["use_llm_judge"] = use_llm_judge
     return llm_cfg, budget_cfg, str(st.session_state["nav_section"])
+
+
+@st.dialog("ForgeAI — Quick Guide & Troubleshooting", width="large", icon=":material/help:")
+def _open_help_dialog() -> None:
+    st.markdown(
+        "**Autonomous Agent Factory Pipeline**\n"
+        "1. **Intake & Groundability Guard:** Inspects your corpus, asks up to 5 clarifying questions, and blocks ungrounded briefs before generation.\n"
+        "2. **Agent Generator + Defect Guard:** Emits a declarative `agent_definition.json` and attaches only tools justified by the brief and files.\n"
+        "3. **Eval Generator:** Synthesizes `>= 20` source-verified cases (answerable, multi-doc, out-of-scope, and edge cases).\n"
+        "4. **Hardened Judge + Critic-Optimizer:** Runs up to 3 targeted optimization passes with automatic regression rollback.\n"
+        "5. **Honest Report & Chat Runner:** Produces per-case diagnostics and a live test console."
+    )
+    st.markdown("**CLI Quickstart**")
+    st.code(
+        'python -m forgeai check-llm\n'
+        'python -m forgeai build --docs demos/demo_1_hr_policy/docs --brief-file demos/demo_1_hr_policy/brief.txt --unattended',
+        language="bash",
+    )
+    st.caption(
+        "Tip: In One-Paragraph Brief, describe what the assistant should answer from your uploaded files "
+        "(pasting an unrelated question triggers the Groundability Guard)."
+    )
+    st.divider()
+    q1, q2, q3 = st.columns(3)
+    with q1:
+        if st.button("Open Tools Registry", key="help_go_tools", width="stretch"):
+            st.session_state["nav_section"] = "Tools Registry"
+            st.rerun()
+    with q2:
+        if st.button("Open Runs & History", key="help_go_runs", width="stretch"):
+            st.session_state["nav_section"] = "Runs & History"
+            st.rerun()
+    with q3:
+        if st.button("Open Reports", key="help_go_reports", width="stretch"):
+            st.session_state["nav_section"] = "Reports"
+            st.rerun()
 
 
 def _render_top_bar(llm_cfg: LLMConfig) -> None:
@@ -316,16 +356,8 @@ def _render_top_bar(llm_cfg: LLMConfig) -> None:
                         st.rerun()
 
         with col_help:
-            with st.popover("Help", icon=":material/help:", width="stretch"):
-                st.markdown("**ForgeAI Pipeline**")
-                st.markdown(
-                    "1. **Intake & Groundability Guard** (`<=5` questions, blocks unsupported briefs)\n"
-                    "2. **Agent Generator + Defect Guard** (attaches only required tools)\n"
-                    "3. **Eval Generator** (`>=20` source-verified test cases)\n"
-                    "4. **Hardened Judge + Critic-Optimizer** (max 3 targeted iterations + rollback)\n"
-                    "5. **Honest Report & Chat Runner**"
-                )
-                st.code('python -m forgeai build --docs <folder> --brief "..." --unattended', language="bash")
+            if st.button("Help", icon=":material/help:", key="btn_topbar_help", width="stretch"):
+                _open_help_dialog()
 
         with col_deploy:
             with st.container(key="forge_deploy_wrap"):
@@ -335,15 +367,22 @@ def _render_top_bar(llm_cfg: LLMConfig) -> None:
                     st.code("streamlit run app.py --server.port 8501", language="bash")
                     st.code("docker build -t forgeai . && docker run -p 8501:8501 forgeai", language="bash")
                     active_dir = st.session_state.get("active_artifact_dir")
-                    if active_dir and (Path(active_dir) / "agent_definition.json").exists():
-                        def_bytes = (Path(active_dir) / "agent_definition.json").read_bytes()
+                    export_dir = Path(active_dir) if active_dir else None
+                    if not (export_dir and (export_dir / "agent_definition.json").exists()):
+                        discovered = _discover_artifact_dirs()
+                        export_dir = discovered[0] if discovered else None
+                    if export_dir and (export_dir / "agent_definition.json").exists():
+                        def_bytes = (export_dir / "agent_definition.json").read_bytes()
                         st.download_button(
-                            "Export Active agent_definition.json",
+                            f"Export {export_dir.parent.name} Definition",
                             data=def_bytes,
-                            file_name="agent_definition.json",
+                            file_name=f"{export_dir.parent.name}_agent_definition.json",
                             mime="application/json",
+                            key="deploy_export_def_btn",
                             width="stretch",
                         )
+                    else:
+                        st.caption("Build an agent first to export `agent_definition.json`.")
 
     st.markdown('<div class="forge-topbar-divider"></div>', unsafe_allow_html=True)
 
@@ -411,7 +450,11 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                     height=130,
                     key="factory_brief_upload",
                 )
-                render_section_label("Upload Source Documents", "PDF, CSV, TXT, MD, JSON · Up to 25 MB per file")
+                render_section_label(
+                    "Upload Source Documents",
+                    "PDF, CSV, TXT, MD, JSON · Up to 25 MB per file",
+                    icon_key="upload",
+                )
                 uploaded_files = st.file_uploader(
                     "Upload Source Documents",
                     type=["pdf", "csv", "txt", "md", "json"],
@@ -471,10 +514,13 @@ def _render_factory_builder_tab(llm_cfg: LLMConfig, budget_cfg: FactoryBudgetCon
                     value=False,
                     key="factory_strict_guard",
                 )
-                render_inline_hint("Block even on partial evidence gaps.")
+                render_inline_hint("Block even on partial evidence gaps.", icon_key="shield_check")
 
             render_tool_registry_panel(
-                ["csv_lookup", "calculator", "open_meteo (keyless HTTP)", "current_date"]
+                [
+                    f"{name} (keyless HTTP)" if name == "open_meteo" else name
+                    for name in TOOL_REGISTRY
+                ]
             )
 
     # ---------------- Primary Action Row ----------------
@@ -972,10 +1018,10 @@ def _render_regression_lab_tab(llm_cfg: LLMConfig, use_llm_judge: bool) -> None:
 
 
 def _render_runs_history_view() -> None:
-    st.markdown('<h1 class="forge-hero-title">Runs &amp; History</h1>', unsafe_allow_html=True)
-    st.markdown(
-        '<p class="forge-hero-sub">Browse built agents across demos and workspace runs, or load one into Chat Runner and Reports.</p>',
-        unsafe_allow_html=True,
+    render_hero_header(
+        "Runs & History",
+        "Browse built agents across demos and workspace runs, or load one into Chat Runner and Reports.",
+        show_illustration=False,
     )
     art_dirs = _discover_artifact_dirs()
     if not art_dirs:
@@ -1035,11 +1081,11 @@ def _render_runs_history_view() -> None:
 
 
 def _render_tools_registry_view() -> None:
-    st.markdown('<h1 class="forge-hero-title">Tools Registry</h1>', unsafe_allow_html=True)
-    st.markdown(
-        '<p class="forge-hero-sub">Implemented tools available to ForgeAI’s strict Tool Defect Guard. '
-        "Agents receive only the tools required by their brief and corpus.</p>",
-        unsafe_allow_html=True,
+    render_hero_header(
+        "Tools Registry",
+        "Implemented tools available to ForgeAI’s strict Tool Defect Guard. "
+        "Agents receive only the tools required by their brief and corpus.",
+        show_illustration=False,
     )
     for name, spec in TOOL_REGISTRY.items():
         with st.container(border=True):
@@ -1063,11 +1109,11 @@ use_llm_judge = bool(st.session_state.get("use_llm_judge", True))
 _render_top_bar(llm_cfg)
 
 if nav_section == "Agent Factory":
-    st.markdown('<h1 class="forge-hero-title">ForgeAI — Autonomous Agent Factory</h1>', unsafe_allow_html=True)
-    st.markdown(
-        '<p class="forge-hero-sub">Turn a brief and your source documents into a grounded agent, '
-        "<strong>with verified evaluations</strong> and a quality report.</p>",
-        unsafe_allow_html=True,
+    render_hero_header(
+        "ForgeAI — Autonomous Agent Factory",
+        "Turn a brief and your source documents into a grounded agent, "
+        "<strong>with verified evaluations</strong> and a quality report.",
+        show_illustration=True,
     )
 
     tab_factory, tab_chat, tab_report, tab_lab = st.tabs(
@@ -1089,10 +1135,10 @@ if nav_section == "Agent Factory":
 elif nav_section == "Runs & History":
     _render_runs_history_view()
 elif nav_section == "Reports":
-    st.markdown('<h1 class="forge-hero-title">Scorecard &amp; Honest Reports</h1>', unsafe_allow_html=True)
-    st.markdown(
-        '<p class="forge-hero-sub">Full audit reports, optimization diffs, and per-case evaluation diagnostics.</p>',
-        unsafe_allow_html=True,
+    render_hero_header(
+        "Scorecard & Honest Reports",
+        "Full audit reports, optimization diffs, and per-case evaluation diagnostics.",
+        show_illustration=False,
     )
     _render_scorecard_report_tab("nav_rep")
 elif nav_section == "Tools Registry":
