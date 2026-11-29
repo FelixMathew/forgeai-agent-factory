@@ -181,8 +181,8 @@ def inject_enterprise_css() -> None:
         border-radius: 999px;
     }}
     section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {{
-        padding: 10px 14px 2px 18px !important;
-        min-height: 34px !important;
+        padding: 8px 12px 0 18px !important;
+        min-height: 28px !important;
         height: auto !important;
         margin-bottom: 0 !important;
     }}
@@ -199,13 +199,27 @@ def inject_enterprise_css() -> None:
         color: #111827 !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
-        padding: 2px 18px 20px 18px !important;
+        padding: 0 18px 14px 18px !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stElementContainer"],
+    section[data-testid="stSidebar"] [data-testid="stMarkdown"],
+    section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {{
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+    .stMain [data-testid="stMarkdownContainer"]:has(.forge-card-head, .forge-section-row, .forge-inline-hint, .forge-tool-box, .forge-cta-meta, .forge-topbar-context, .forge-hero-row) {{
+        margin-bottom: 0 !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.forge-brand-wrap) {{
+        margin-bottom: 2px !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
-        gap: 0.40rem !important;
+        gap: 0.24rem !important;
     }}
     section[data-testid="stSidebar"] hr {{
-        margin: 0.50rem 0 !important;
+        margin: 0.28rem 0 !important;
         border: none !important;
         border-top: 1px solid #EAECF4 !important;
     }}
@@ -218,13 +232,13 @@ def inject_enterprise_css() -> None:
         color: var(--text-sidebar);
     }}
     section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] {{
-        margin-bottom: 3px !important;
+        margin-bottom: 1px !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {{
-        font-size: 0.77rem !important;
+        font-size: 0.75rem !important;
         font-weight: 500 !important;
         color: #334155 !important;
-        line-height: 1.3 !important;
+        line-height: 1.25 !important;
     }}
 
     /* Sidebar White Inputs & Clean Dropdown */
@@ -245,13 +259,13 @@ def inject_enterprise_css() -> None:
         color: var(--text-sidebar) !important;
         border-radius: var(--radius-md) !important;
         box-shadow: none !important;
-        font-size: 0.82rem !important;
+        font-size: 0.81rem !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stTextInputRootElement"],
     section[data-testid="stSidebar"] [data-testid="stNumberInputContainer"],
     section[data-testid="stSidebar"] [data-baseweb="select"] > div {{
         border: 1px solid var(--border-sidebar) !important;
-        min-height: 36px !important;
+        min-height: 33px !important;
         transition: border-color 140ms ease, box-shadow 140ms ease;
     }}
     section[data-testid="stSidebar"] [data-baseweb="base-input"],
@@ -264,11 +278,11 @@ def inject_enterprise_css() -> None:
         box-shadow: none !important;
         color: var(--text-sidebar) !important;
         border-radius: var(--radius-sm) !important;
-        font-size: 0.82rem !important;
+        font-size: 0.81rem !important;
         font-variant-numeric: tabular-nums;
-        min-height: 34px !important;
-        padding-top: 0.25rem !important;
-        padding-bottom: 0.25rem !important;
+        min-height: 31px !important;
+        padding-top: 0.16rem !important;
+        padding-bottom: 0.16rem !important;
         text-overflow: ellipsis;
     }}
     section[data-testid="stSidebar"] [data-testid="stSelectbox"] svg,
@@ -339,10 +353,10 @@ def inject_enterprise_css() -> None:
     }}
     section[data-testid="stSidebar"] [data-testid="stExpander"] summary {{
         color: #111827 !important;
-        font-size: 0.82rem !important;
+        font-size: 0.81rem !important;
         font-weight: 500 !important;
-        padding: 0.48rem 0.72rem !important;
-        min-height: 37px !important;
+        padding: 0.36rem 0.70rem !important;
+        min-height: 34px !important;
         border-radius: var(--radius-md) !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stExpander"] summary:hover {{
@@ -361,15 +375,15 @@ def inject_enterprise_css() -> None:
 
     /* Sidebar Navigation Items (soft lavender active pill, crisp slate idle items) */
     section[data-testid="stSidebar"] .st-key-forge_nav_wrap [data-testid="stVerticalBlock"] {{
-        gap: 0.24rem !important;
+        gap: 0.18rem !important;
     }}
     section[data-testid="stSidebar"] .st-key-forge_nav_wrap button {{
         border-radius: var(--radius-md) !important;
         justify-content: flex-start !important;
         text-align: left !important;
-        min-height: 36px !important;
-        padding: 0.40rem 0.72rem !important;
-        font-size: 0.85rem !important;
+        min-height: 33px !important;
+        padding: 0.30rem 0.68rem !important;
+        font-size: 0.84rem !important;
         box-shadow: none !important;
         gap: 9px !important;
         white-space: nowrap !important;
@@ -594,8 +608,11 @@ def inject_enterprise_css() -> None:
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 0 2px 6px 2px;
+        padding: 0 2px 10px 2px;
+        margin-bottom: 2px;
+        border-bottom: 1px solid #EAECF4;
         min-width: 0;
+        height: auto !important;
     }}
     .forge-brand-text {{
         min-width: 0;
@@ -630,11 +647,12 @@ def inject_enterprise_css() -> None:
         white-space: nowrap;
     }}
     .forge-brand-sub {{
-        font-size: 0.605rem;
-        letter-spacing: -0.01em;
+        font-size: 0.67rem;
+        letter-spacing: -0.005em;
         color: var(--text-sidebar-muted);
-        line-height: 1.25;
+        line-height: 1.32;
         margin-top: 2px;
+        display: block;
     }}
     .forge-sb-section {{
         display: inline-flex;
@@ -646,7 +664,7 @@ def inject_enterprise_css() -> None:
         text-transform: uppercase;
         color: var(--accent-primary) !important;
         white-space: nowrap;
-        margin: 4px 0 3px 0;
+        margin: 2px 0 2px 0;
     }}
     section[data-testid="stSidebar"] .forge-sb-section span,
     section[data-testid="stSidebar"] .forge-sb-ico,
