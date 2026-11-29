@@ -173,12 +173,20 @@ def _build_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig, str]:
                 value=_get_secret("FORGEAI_JUDGE_MODEL", model),
                 key="cfg_compat_judge",
             )
-            api_key = st.text_input(
+            server_api_key = _get_secret("FORGEAI_API_KEY", "").strip()
+            override_api_key = st.text_input(
                 "API Key",
-                value=_get_secret("FORGEAI_API_KEY", ""),
+                value="",
                 type="password",
+                placeholder=(
+                    "Server secret configured (optional override)"
+                    if server_api_key
+                    else "Enter API key (e.g. gsk_...)"
+                ),
                 key="cfg_compat_key",
+                help="Uses the server's FORGEAI_API_KEY secret when left blank; enter a key here only to override it for this session.",
             )
+            api_key = override_api_key.strip() or server_api_key
 
         with st.container(key="forge_conn_wrap"):
             check_clicked = st.button(
