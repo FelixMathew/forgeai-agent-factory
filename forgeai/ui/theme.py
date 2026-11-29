@@ -9,9 +9,9 @@ DESIGN_TOKENS: dict[str, dict[str, str]] = {
         "bg_app": "#F8F9FC",
         "bg_surface": "#FFFFFF",
         "bg_subtle": "#F3F4F8",
-        "bg_sidebar": "#181A24",
-        "bg_sidebar_input": "#232635",
-        "border_sidebar": "#32364A",
+        "bg_sidebar": "#FFFFFF",
+        "bg_sidebar_input": "#FFFFFF",
+        "border_sidebar": "#DCE0EC",
         "border_subtle": "#E3E6EF",
         "border_strong": "#CBD2E0",
         "accent_primary": "#5B45D6",
@@ -21,8 +21,8 @@ DESIGN_TOKENS: dict[str, dict[str, str]] = {
         "text_primary": "#111827",
         "text_secondary": "#5F6B7D",
         "text_muted": "#7C8799",
-        "text_sidebar": "#F1F5F9",
-        "text_sidebar_muted": "#9CA3AF",
+        "text_sidebar": "#111827",
+        "text_sidebar_muted": "#5F6B7D",
         "status_ok": "#16A34A",
         "status_warn": "#D97706",
         "status_err": "#DC2626",
@@ -149,39 +149,65 @@ def inject_enterprise_css() -> None:
         padding-right: 2rem;
     }}
 
-    /* ---------------- Sidebar ---------------- */
-    section[data-testid="stSidebar"] {{
-        background-color: var(--bg-sidebar);
-        border-right: 1px solid #262938;
-        min-width: 268px;
-        max-width: 282px;
+    /* ---------------- Sidebar (Clean White SaaS Theme) ---------------- */
+    section[data-testid="stSidebar"][aria-expanded="true"] {{
+        background-color: var(--bg-sidebar) !important;
+        border-right: 1px solid #E5E8F2 !important;
+        width: 288px !important;
+        min-width: 276px !important;
+        max-width: 296px !important;
     }}
-    section[data-testid="stSidebar"] > div:first-child {{
-        background-color: var(--bg-sidebar);
-        padding-top: 0.62rem;
-        padding-bottom: 0.85rem;
+    section[data-testid="stSidebar"][aria-expanded="false"] {{
+        min-width: 0 !important;
+        width: 0 !important;
+        border-right: none !important;
+    }}
+    section[data-testid="stSidebar"][aria-expanded="true"] > div:first-child,
+    section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {{
+        background-color: var(--bg-sidebar) !important;
+        height: 100vh !important;
+        max-height: 100vh !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        scrollbar-width: thin;
+        scrollbar-color: #D1D5E2 transparent;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stSidebarContent"]::-webkit-scrollbar {{
+        width: 5px;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stSidebarContent"]::-webkit-scrollbar-thumb {{
+        background-color: #D1D5E2;
+        border-radius: 999px;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {{
+        padding: 10px 14px 2px 18px !important;
+        min-height: 34px !important;
+        height: auto !important;
+        margin-bottom: 0 !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] {{
+        opacity: 1 !important;
+        visibility: visible !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button {{
+        color: #475569 !important;
+        border-radius: var(--radius-sm) !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button:hover {{
+        background-color: #F3F4F8 !important;
+        color: #111827 !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
-        padding: 0 0.85rem 0.65rem 0.85rem !important;
+        padding: 2px 18px 20px 18px !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
-        gap: 0.30rem !important;
+        gap: 0.40rem !important;
     }}
     section[data-testid="stSidebar"] hr {{
-        margin: 0.42rem 0 !important;
-        border-color: #252938 !important;
-    }}
-    section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] {{
-        margin-bottom: 0.16rem !important;
-    }}
-    section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {{
-        font-size: 0.74rem !important;
-        font-weight: 500 !important;
-        color: #B4B9CD !important;
-    }}
-    section[data-testid="stSidebar"] [data-testid="stButton"] button {{
-        min-height: 33px !important;
-        padding: 0.32rem 0.65rem !important;
+        margin: 0.50rem 0 !important;
+        border: none !important;
+        border-top: 1px solid #EAECF4 !important;
     }}
     section[data-testid="stSidebar"] h1,
     section[data-testid="stSidebar"] h2,
@@ -191,14 +217,17 @@ def inject_enterprise_css() -> None:
     section[data-testid="stSidebar"] label {{
         color: var(--text-sidebar);
     }}
+    section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] {{
+        margin-bottom: 3px !important;
+    }}
     section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {{
-        font-size: 0.77rem;
-        font-weight: 500;
-        color: #CBD5E1;
-        margin-bottom: 3px;
+        font-size: 0.77rem !important;
+        font-weight: 500 !important;
+        color: #334155 !important;
+        line-height: 1.3 !important;
     }}
 
-    /* Sidebar Inputs & Dark Dropdown — single crisp hairline, no white BaseWeb ring */
+    /* Sidebar White Inputs & Clean Dropdown */
     section[data-testid="stSidebar"] [data-testid="stTextInputRootElement"],
     section[data-testid="stSidebar"] [data-testid="stTextInputRootElement"] > div,
     section[data-testid="stSidebar"] [data-baseweb="input"],
@@ -209,13 +238,12 @@ def inject_enterprise_css() -> None:
     section[data-testid="stSidebar"] [data-testid="stNumberInputContainer"],
     section[data-testid="stSidebar"] [data-testid="stSelectbox"] > div > div,
     section[data-testid="stSidebar"] [data-testid="stSelectbox"] [role="combobox"],
-    section[data-testid="stSidebar"] [data-testid="stSelectbox"] button,
     section[data-testid="stSidebar"] [data-baseweb="select"] > div,
     section[data-testid="stSidebar"] [data-baseweb="select"] div {{
         background-color: var(--bg-sidebar-input) !important;
         border-color: var(--border-sidebar) !important;
         color: var(--text-sidebar) !important;
-        border-radius: var(--radius-sm) !important;
+        border-radius: var(--radius-md) !important;
         box-shadow: none !important;
         font-size: 0.82rem !important;
     }}
@@ -223,7 +251,7 @@ def inject_enterprise_css() -> None:
     section[data-testid="stSidebar"] [data-testid="stNumberInputContainer"],
     section[data-testid="stSidebar"] [data-baseweb="select"] > div {{
         border: 1px solid var(--border-sidebar) !important;
-        min-height: 34px !important;
+        min-height: 36px !important;
         transition: border-color 140ms ease, box-shadow 140ms ease;
     }}
     section[data-testid="stSidebar"] [data-baseweb="base-input"],
@@ -237,37 +265,49 @@ def inject_enterprise_css() -> None:
         color: var(--text-sidebar) !important;
         border-radius: var(--radius-sm) !important;
         font-size: 0.82rem !important;
-        min-height: 32px !important;
+        font-variant-numeric: tabular-nums;
+        min-height: 34px !important;
         padding-top: 0.25rem !important;
         padding-bottom: 0.25rem !important;
+        text-overflow: ellipsis;
     }}
     section[data-testid="stSidebar"] [data-testid="stSelectbox"] svg,
     section[data-testid="stSidebar"] [data-baseweb="select"] svg {{
-        fill: #CBD5E1 !important;
-        color: #CBD5E1 !important;
+        fill: #475569 !important;
+        color: #475569 !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stTextInputRootElement"]:focus-within,
     section[data-testid="stSidebar"] [data-testid="stNumberInputContainer"]:focus-within,
     section[data-testid="stSidebar"] [data-baseweb="select"] > div:focus-within {{
-        border-color: #7C6DF2 !important;
-        box-shadow: 0 0 0 2px rgba(108, 92, 231, 0.28) !important;
+        border-color: var(--accent-primary) !important;
+        box-shadow: 0 0 0 3px rgba(91, 69, 214, 0.14) !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stNumberInput"] button {{
-        background-color: #242838 !important;
-        color: #E2E8F0 !important;
-        border-left: 1px solid var(--border-sidebar) !important;
+        background-color: #F8F9FC !important;
+        color: #334155 !important;
+        border-left: 1px solid #E2E5F0 !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stNumberInput"] button svg {{
-        fill: #E2E8F0 !important;
-        color: #E2E8F0 !important;
+        fill: #334155 !important;
+        color: #334155 !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stNumberInput"] button:hover {{
-        background-color: #30354A !important;
-        color: #FFFFFF !important;
+        background-color: #EFEBFD !important;
+        color: var(--accent-primary) !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stNumberInput"] button:hover svg {{
+        fill: var(--accent-primary) !important;
+        color: var(--accent-primary) !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stSlider"] {{
         padding-top: 2px !important;
-        padding-bottom: 0 !important;
+        padding-bottom: 2px !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stSlider"] [data-testid="stSliderThumbValue"] {{
+        color: var(--accent-primary) !important;
+        font-weight: 600 !important;
+        font-size: 0.80rem !important;
+        font-variant-numeric: tabular-nums;
     }}
 
     /* Sidebar Alerts (high-contrast dark text inside semantic alert banner) */
@@ -285,72 +325,121 @@ def inject_enterprise_css() -> None:
         line-height: 1.35 !important;
     }}
 
-    /* Sidebar Expander */
+    /* Sidebar Expander — White card, light border, purple shield icon */
     section[data-testid="stSidebar"] [data-testid="stExpander"] {{
-        background-color: #1F2230;
-        border: 1px solid var(--border-sidebar);
-        border-radius: var(--radius-sm);
+        background-color: #FFFFFF !important;
+        border: 1px solid var(--border-sidebar) !important;
+        border-radius: var(--radius-md) !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        margin-top: 2px !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stExpander"] details {{
+        background-color: #FFFFFF !important;
+        border-radius: var(--radius-md) !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stExpander"] summary {{
-        color: #CBD5E1;
-        font-size: 0.81rem;
+        color: #111827 !important;
+        font-size: 0.82rem !important;
+        font-weight: 500 !important;
+        padding: 0.48rem 0.72rem !important;
+        min-height: 37px !important;
+        border-radius: var(--radius-md) !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stExpander"] summary:hover {{
+        background-color: #F7F5FE !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stExpander"] summary [data-testid="stIconMaterial"]:first-child {{
+        color: var(--accent-primary) !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stExpander"] summary svg {{
+        color: #475569 !important;
+        fill: #475569 !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stExpander"] [data-testid="stExpanderDetails"] {{
+        padding: 4px 12px 12px 12px !important;
     }}
 
-    /* Sidebar Navigation Items (deterministic active vs idle containers) */
+    /* Sidebar Navigation Items (soft lavender active pill, crisp slate idle items) */
+    section[data-testid="stSidebar"] .st-key-forge_nav_wrap [data-testid="stVerticalBlock"] {{
+        gap: 0.24rem !important;
+    }}
     section[data-testid="stSidebar"] .st-key-forge_nav_wrap button {{
         border-radius: var(--radius-md) !important;
         justify-content: flex-start !important;
         text-align: left !important;
         min-height: 36px !important;
-        padding: 0.42rem 0.78rem !important;
+        padding: 0.40rem 0.72rem !important;
         font-size: 0.85rem !important;
         box-shadow: none !important;
-        gap: 8px !important;
+        gap: 9px !important;
+        white-space: nowrap !important;
+        transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
     }}
     section[data-testid="stSidebar"] .st-key-forge_nav_wrap button > div {{
         justify-content: flex-start !important;
         width: 100% !important;
     }}
+    section[data-testid="stSidebar"] .st-key-forge_nav_wrap button:focus-visible {{
+        box-shadow: var(--focus-ring) !important;
+        outline: none !important;
+    }}
     section[data-testid="stSidebar"] [class*="st-key-forge_nav_idle_"] button {{
         background-color: transparent !important;
         border: 1px solid transparent !important;
-        color: #CBD5E1 !important;
+        color: #1F2937 !important;
         font-weight: 500 !important;
+    }}
+    section[data-testid="stSidebar"] [class*="st-key-forge_nav_idle_"] button [data-testid="stIconMaterial"] {{
+        color: #64748B !important;
     }}
     section[data-testid="stSidebar"] [class*="st-key-forge_nav_idle_"] button:hover {{
-        background-color: rgba(255, 255, 255, 0.07) !important;
-        color: #FFFFFF !important;
+        background-color: #F4F2FC !important;
+        color: #111827 !important;
+    }}
+    section[data-testid="stSidebar"] [class*="st-key-forge_nav_idle_"] button:hover [data-testid="stIconMaterial"] {{
+        color: var(--accent-primary) !important;
     }}
     section[data-testid="stSidebar"] .st-key-forge_nav_active button {{
-        background-color: var(--accent-primary) !important;
-        border: 1px solid #6D58E6 !important;
-        color: #FFFFFF !important;
+        background-color: #EFEBFD !important;
+        border: 1px solid #DED7FA !important;
+        color: var(--accent-primary) !important;
         font-weight: 600 !important;
     }}
+    section[data-testid="stSidebar"] .st-key-forge_nav_active button * {{
+        color: var(--accent-primary) !important;
+    }}
 
-    /* Sidebar Check LLM Connection Button */
+    /* Sidebar Check LLM Connection Button — White with purple border, icon & text */
     section[data-testid="stSidebar"] .st-key-forge_conn_wrap button {{
-        background-color: var(--bg-sidebar-input) !important;
-        border: 1px solid #4A4485 !important;
-        color: #F1F5F9 !important;
-        border-radius: var(--radius-sm) !important;
+        background-color: #FFFFFF !important;
+        border: 1.5px solid var(--accent-primary) !important;
+        color: var(--accent-primary) !important;
+        border-radius: var(--radius-md) !important;
         justify-content: center !important;
         text-align: center !important;
-        min-height: 36px !important;
+        min-height: 37px !important;
         font-size: 0.83rem !important;
-        font-weight: 500 !important;
+        font-weight: 600 !important;
         margin-top: 4px;
+        box-shadow: none !important;
+        transition: background-color 140ms ease, box-shadow 140ms ease;
+    }}
+    section[data-testid="stSidebar"] .st-key-forge_conn_wrap button * {{
+        color: var(--accent-primary) !important;
     }}
     section[data-testid="stSidebar"] .st-key-forge_conn_wrap button:hover {{
-        background-color: #2E3248 !important;
-        border-color: #6B57E0 !important;
-        color: #FFFFFF !important;
+        background-color: #F4F1FE !important;
+    }}
+    section[data-testid="stSidebar"] .st-key-forge_conn_wrap button:focus-visible {{
+        box-shadow: var(--focus-ring) !important;
+        outline: none !important;
     }}
 
     /* Sidebar Slider */
     section[data-testid="stSidebar"] [data-baseweb="slider"] div[role="slider"] {{
-        background-color: #FFFFFF !important;
-        border: 2px solid var(--accent-primary) !important;
+        background-color: var(--accent-primary) !important;
+        border: 2px solid #FFFFFF !important;
+        box-shadow: 0 0 0 1.5px var(--accent-primary) !important;
     }}
 
     /* ---------------- Top Application Bar ---------------- */
@@ -505,21 +594,26 @@ def inject_enterprise_css() -> None:
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 2px 2px 4px 2px;
+        padding: 0 2px 6px 2px;
+        min-width: 0;
+    }}
+    .forge-brand-text {{
+        min-width: 0;
+        flex: 1 1 auto;
     }}
     .forge-brand-mark {{
         width: 38px;
         height: 38px;
-        border-radius: 9px;
-        background: #1E1B3A;
-        border: 1px solid rgba(139, 92, 246, 0.55);
+        border-radius: 10px;
+        background: var(--accent-primary);
+        border: 1.5px solid #7C6DF2;
         color: #FFFFFF;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
         overflow: hidden;
-        box-shadow: 0 2px 8px rgba(85, 70, 212, 0.30);
+        box-shadow: 0 2px 8px rgba(91, 69, 214, 0.22);
     }}
     .forge-brand-logo {{
         width: 100%;
@@ -528,37 +622,49 @@ def inject_enterprise_css() -> None:
         display: block;
     }}
     .forge-brand-title {{
-        font-size: 1.00rem;
+        font-size: 1.04rem;
         font-weight: 700;
-        color: #F8FAFC;
-        letter-spacing: -0.015em;
+        color: var(--text-primary);
+        letter-spacing: -0.02em;
         line-height: 1.15;
+        white-space: nowrap;
     }}
     .forge-brand-sub {{
-        font-size: 0.625rem;
-        color: #9BA3B8;
-        line-height: 1.28;
+        font-size: 0.605rem;
+        letter-spacing: -0.01em;
+        color: var(--text-sidebar-muted);
+        line-height: 1.25;
         margin-top: 2px;
     }}
     .forge-sb-section {{
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 0.67rem;
+        font-size: 0.68rem;
         font-weight: 600;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.06em;
         text-transform: uppercase;
-        color: #939BB4;
+        color: var(--accent-primary) !important;
+        white-space: nowrap;
         margin: 4px 0 3px 0;
     }}
-    .forge-sb-ico {{
-        display: inline-flex;
-        align-items: center;
-        color: #8E7DF2;
+    section[data-testid="stSidebar"] .forge-sb-section span,
+    section[data-testid="stSidebar"] .forge-sb-ico,
+    section[data-testid="stSidebar"] .forge-sb-ico svg {{
+        color: var(--accent-primary) !important;
     }}
-    section[data-testid="stSidebar"] hr {{
-        border-color: #2D3246 !important;
-        margin: 0.45rem 0 !important;
+    ul[data-baseweb="menu"],
+    [data-baseweb="popover"] [role="listbox"] {{
+        background-color: #FFFFFF !important;
+        border: 1px solid #DCE0EC !important;
+        border-radius: var(--radius-md) !important;
+        color: #111827 !important;
+    }}
+    ul[data-baseweb="menu"] li:hover,
+    [data-baseweb="popover"] [role="option"]:hover,
+    [data-baseweb="popover"] [aria-selected="true"] {{
+        background-color: #F4F1FE !important;
+        color: var(--accent-primary) !important;
     }}
     .forge-section-row {{
         display: flex;
@@ -1004,13 +1110,19 @@ def inject_enterprise_css() -> None:
             padding-left: 1.25rem;
             padding-right: 1.25rem;
         }}
-        section[data-testid="stSidebar"] {{
-            min-width: 244px;
-            max-width: 256px;
+        section[data-testid="stSidebar"][aria-expanded="true"] {{
+            min-width: 256px !important;
+            max-width: 268px !important;
+            width: 264px !important;
         }}
     }}
 
     @media (max-width: 767px) {{
+        section[data-testid="stSidebar"][aria-expanded="true"] {{
+            min-width: 272px !important;
+            max-width: 85vw !important;
+            width: 280px !important;
+        }}
         .block-container {{
             padding-left: 0.85rem;
             padding-right: 0.85rem;

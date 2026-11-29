@@ -109,7 +109,6 @@ def _build_sidebar() -> tuple[LLMConfig, FactoryBudgetConfig, str]:
 
     with st.sidebar:
         render_sidebar_brand()
-        st.markdown("<div style='height:4px'></div>", unsafe_allow_html=True)
 
         with st.container(key="forge_nav_wrap"):
             nav_items = [
